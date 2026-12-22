@@ -1,0 +1,22 @@
+{
+  "name": "deadlight-flight",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "node server/serve.js",
+    "test": "playwright test",
+    "test:server": "node --test tests/rooms.test.js"
+  },
+  "dependencies": {
+    "lucide": "^0.468.0",
+    "three": "^0.180.0",
+    "ws": "^8.22.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "vite": "^6.3.0"
+  }
+}

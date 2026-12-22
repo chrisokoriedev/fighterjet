@@ -1,0 +1,330 @@
+
+> deadlight-flight@1.0.0 test
+> playwright test
+
+
+Running 23 tests using 1 worker
+
+  ✓   1 tests/expansion.spec.js:7:1 › banked flight rolls into turns, coordinates yaw, keeps inertia and rolls out smoothly (7ms)
+  ✓   2 tests/expansion.spec.js:14:1 › destructible asteroid pool hides collisions, fragments, recycles and resets without growing (13ms)
+ENDLESS CHECKS {
+  bullet: true,
+  plasma: true,
+  beam: true,
+  explosion: true,
+  hull: true,
+  scorches: true,
+  performance: true,
+  dead: true,
+  respawn: true,
+  protection: true,
+  recurrence: true,
+  origin: true,
+  pool: true
+}
+  ✓   3 tests/expansion.spec.js:22:1 › endless space weapons destroy physical rocks, damage matters, respawn and endless recycling work (48.6s)
+RACE COMBAT CHECKS {
+  countdownSafe: true,
+  hot: true,
+  hull: true,
+  recoverNoRepair: true,
+  playerDead: true,
+  playerRespawn: true,
+  rivalHurt: true,
+  rivalSlower: true,
+  rivalDead: true,
+  rivalRespawn: true,
+  crossfire: true,
+  aiFire: true
+}
+  ✓   4 tests/expansion.spec.js:44:1 › combat racers shoot each other, take hull damage, respawn and preserve checkpoints (54.5s)
+  ✓   5 tests/expansion.spec.js:60:1 › all match information stays slim and in corners at phone and desktop sizes (383ms)
+SCENARIO RESULTS {
+  shieldDamage: true,
+  reload: true,
+  pickup: true,
+  projectileHit: true,
+  pulse: true,
+  cooldown: true,
+  intermission: true,
+  wave2: true,
+  wave3: true,
+  boss: true
+}
+SYSTEM SCENARIOS {
+  shieldDamage: true,
+  reload: true,
+  pickup: true,
+  projectileHit: true,
+  pulse: true,
+  cooldown: true,
+  intermission: true,
+  wave2: true,
+  wave3: true,
+  boss: true
+}
+PASS: launch, controls, boost, ammo, pause/resume, damage, pickup, projectile collision, pulse, 3 waves, boss, victory, defeat, restart, responsive layout.
+WebGL errors: 0
+  ✓   6 tests/gameplay.spec.js:6:1 › complete flight, combat and mission lifecycle (1.3m)
+UPGRADE CHECKS {
+  fade: { before: false, after: true },
+  visibility: { title: '0', threat: '0', health: '1', compact: '1' },
+  audiblePeak: 0.0791131928563118,
+  mutedPeak: 0,
+  combat: {
+    muzzle: true,
+    plasmaHit: true,
+    shield: { scorches: 0, smoke: 0, shieldPulse: 0.9, muzzle: false },
+    hull: 42,
+    damage: { scorches: 5, smoke: 7, shieldPulse: 0, muzzle: false }
+  }
+}
+  ✓   7 tests/gameplay.spec.js:53:1 › clean HUD, upgraded guns, spatial audio and visible damage (55.9s)
+  ✓   8 tests/gameplay.spec.js:115:1 › compact corner flight HUD fits desktop and small screens (304ms)
+  ✓   9 tests/gameplay.spec.js:121:1 › gentle mouse flight has a neutral zone, smooth steering and automatic leveling (4ms)
+Radar: front/rear/left/right, altitude, off-range contacts, compact screens, expanded map pause/resume and mouse-only fire/auto-reload verified.
+  ✓  10 tests/gameplay.spec.js:136:1 › enemy radar is always visible and expanded map pauses flight (1.2m)
+  ✓  11 tests/gameplay.spec.js:183:1 › plasma collision and blast falloff math (5ms)
+HELIOS CHECKS {
+  cost: 4,
+  visuals: 6,
+  size: 1.8,
+  cadence: true,
+  grouped: { direct: true, splash: true, outside: true, hits: 2 },
+  blocked: true,
+  coverBlocksSplash: true,
+  uncovered: true,
+  autoReload: true,
+  refill: true,
+  bossDamage: 270,
+  bossDefeated: true,
+  bossShots: 9
+}
+  ✓  12 tests/gameplay.spec.js:194:1 › Helios plasma destroys fighters, splashes groups and respects cover (52.0s)
+  ✓  13 tests/gameplay.spec.js:244:1 › city segment collisions include building faces and padding (459ms)
+LAGOS / LOADOUT / BEAM CHECKS {
+  saved: {
+    activity: 'combat',
+    world: 'lagos',
+    fighter: 'kestrel',
+    weapon: 'rail',
+    difficulty: 'veteran',
+    controls: 'banked',
+    flightVersion: 2,
+    sensitivity: 1.2,
+    volume: 0.6
+  },
+  rail: { cost: 1, count: 2, cadence: 0.095, speed: 72 },
+  scatter: { cost: 3, count: 5, damage: 140, hull: 90, speed: 45 },
+  full: {
+    charge: 1,
+    cost: 20,
+    damage: 900,
+    hits: 4,
+    length: 1400,
+    origin: [ -250, 399.65, 1034.4827737027401 ]
+  },
+  safety: {
+    cooldown: true,
+    tap: true,
+    map: true,
+    partial: true,
+    cover: true,
+    reload: true,
+    collision: true,
+    ground: true
+  }
+}
+  ✓  14 tests/gameplay.spec.js:254:1 › Lagos hangar, persistent functional loadouts, charged beam and city combat (3.1m)
+MUZZLE / LIVING CITY CHECKS {
+  world: {
+    stats: {
+      traffic: 200,
+      boats: 18,
+      parks: 3,
+      waterfrontMarket: true,
+      stadium: true
+    },
+    trafficMoved: true,
+    boatMoved: true,
+    water: 'MirrorShader',
+    normal: true,
+    reflection: 512
+  },
+  origins: [
+    {
+      fighter: 'wraith',
+      weapon: 'plasma',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'wraith',
+      weapon: 'rail',
+      error: 0,
+      flashCount: 4,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'wraith',
+      weapon: 'scatter',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'wraith',
+      weapon: 'vulcan',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'wraith',
+      weapon: 'lance',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'kestrel',
+      weapon: 'plasma',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'kestrel',
+      weapon: 'rail',
+      error: 0,
+      flashCount: 4,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'kestrel',
+      weapon: 'scatter',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'kestrel',
+      weapon: 'vulcan',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'kestrel',
+      weapon: 'lance',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'bastion',
+      weapon: 'plasma',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'bastion',
+      weapon: 'rail',
+      error: 0,
+      flashCount: 4,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'bastion',
+      weapon: 'scatter',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'bastion',
+      weapon: 'vulcan',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    },
+    {
+      fighter: 'bastion',
+      weapon: 'lance',
+      error: 0,
+      flashCount: 2,
+      flashesCorrect: true,
+      beamError: 0,
+      trackingError: 0
+    }
+  ]
+}
+  ✓  15 tests/gameplay.spec.js:316:1 › muzzle origins follow scaled rotated recoiling airframes; Lagos has reflective water and moving street life (37.9s)
+  ✓  16 tests/gameplay.spec.js:351:1 › arcade keyboard flight responds decisively, ignores the pointer, stops yaw and auto-levels (27ms)
+  ✓  17 tests/gameplay.spec.js:362:1 › automatic seeker checks line of sight and cycles targets; detail is ready ahead of arrival (56ms)
+ARCADE / MISSILE CHECKS {
+  left: 0.6586089526786271,
+  right: -0.6586089526786271,
+  launch: { count: 7, active: 1, homing: 0.14552709931603788 },
+  impact: {
+    hp: 555,
+    last: { kind: 'guided', position: [Array], hit: true, hits: [Array] }
+  },
+  ordnance: {
+    rocketLaunched: true,
+    rocketCooldown: true,
+    rocketHit: true,
+    locked: true,
+    cover: true,
+    supply: true
+  },
+  primaries: {
+    vulcan: { cost: 1, count: 1, damage: 20 },
+    lance: { cost: 6, count: 1, damage: 320 }
+  }
+}
+  ✓  18 tests/gameplay.spec.js:375:1 › arcade keys, guided missiles, rockets, primary cycling and stealth loadout (1.3m)
+  ✓  19 tests/racing.spec.js:6:1 › race gates are directional swept openings, not proximity or skip triggers (7ms)
+  ✓  20 tests/racing.spec.js:13:1 › both closed courses complete three ordered laps at boost speed without dropping gates (10ms)
+  ✓  21 tests/racing.spec.js:20:1 › penalties, ranking, time formatting and per-aircraft course records stay consistent (2ms)
+Rival races [
+  { finished: true, gates: 25, laps: 3, time: 249.3999999999884 },
+  { finished: true, gates: 25, laps: 3, time: 257.5666666666559 },
+  { finished: true, gates: 25, laps: 3, time: 245.63333333332196 }
+]
+  ✓  22 tests/racing.spec.js:31:1 › Air Race: countdown, real steering, boost, rivals, full races, penalties, records and mode switching (1.8m)
+  ✓  23 tests/racing.spec.js:67:1 › race instruments use slim corner layout at desktop and compact sizes (282ms)
+
+  Slow test file: tests/gameplay.spec.js (9.5m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  23 passed (13.0m)

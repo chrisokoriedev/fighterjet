@@ -1,0 +1,12 @@
+import * as THREE from 'three';
+const F=new THREE.Vector3(0,0,-1);
+// Cosmetic only: every endpoint/charge arrives from the authoritative room.
+// Providers keep each beam physically attached to its own interpolated cannon.
+export class OnlineBeams {
+ constructor(scene,glowMap){this.scene=scene;this.glowMap=glowMap;this.shots=[];this.geometry=new THREE.CylinderGeometry(1,1,1,12);this.geometry.rotateX(Math.PI/2);this.throatGeometry=new THREE.CylinderGeometry(.09,1,1,12);this.throatGeometry.rotateX(Math.PI/2);}
+ fire(origin,endpoint,charge,provider){if(this.shots.length>=12)this.remove(this.shots.shift());const group=new THREE.Group(),materials=[],layers=[],width=2+4*charge;for(const [radius,color,opacity]of [[width,0x48cfff,.24],[width*.48,0x8ffff0,.75],[width*.18,0xf1ffff,1]]){const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending}),mesh=new THREE.Mesh(this.geometry,mat),throat=new THREE.Mesh(this.throatGeometry,mat);group.add(mesh,throat);materials.push({mat,opacity});layers.push({radius,mesh,throat});}
+ const glows=[];for(const size of [5+charge*3,18+charge*18]){const mat=new THREE.SpriteMaterial({map:this.glowMap,color:0x91e6ff,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}),sprite=new THREE.Sprite(mat);sprite.scale.setScalar(size);group.add(sprite);glows.push(sprite);materials.push({mat,opacity:.9});}this.scene.add(group);this.shots.push({group,origin:origin.clone(),endpoint:endpoint.clone(),provider,layers,materials,glows,life:0,max:.25+charge*.25});this.update(0);}
+ update(dt){for(let i=this.shots.length-1;i>=0;i--){const s=this.shots[i];s.life+=dt;if(s.life>s.max){this.remove(s);this.shots.splice(i,1);continue;}const origin=s.provider?.()||s.origin,direction=s.endpoint.clone().sub(origin),length=direction.length();if(length<.01)continue;s.group.position.copy(origin);s.group.quaternion.setFromUnitVectors(F,direction.normalize());const throat=Math.min(30,length*.5);for(const layer of s.layers){layer.throat.scale.set(layer.radius,layer.radius,throat);layer.throat.position.z=-throat/2;layer.mesh.scale.set(layer.radius,layer.radius,Math.max(.001,length-throat));layer.mesh.position.z=-throat-(length-throat)/2;}s.glows[1].position.z=-length;for(const {mat,opacity}of s.materials)mat.opacity=opacity*Math.max(0,1-s.life/s.max);}}
+ remove(s){this.scene.remove(s.group);for(const {mat}of s.materials)mat.dispose();}
+ clear(){for(const s of this.shots)this.remove(s);this.shots.length=0;}
+}
