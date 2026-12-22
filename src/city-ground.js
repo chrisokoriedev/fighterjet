@@ -27,20 +27,22 @@ function groundMaterial(ground,half,farHalf,key,uniforms,vertex,fragment){
 }
 export function createLand(ground,half,farHalf){
  const geometry=new THREE.PlaneGeometry(farHalf*2,farHalf*2,24,24);geometry.rotateX(-Math.PI/2);
- const mesh=new THREE.Mesh(geometry,groundMaterial(ground,half,farHalf,'lagos-land-4',{},{head:'',body:''},{head:'',body:`
+ const mesh=new THREE.Mesh(geometry,groundMaterial(ground,half,farHalf,'lagos-land-6',{},{head:'',body:''},{head:'',body:`
    float aa=max(fwidth(land.a),.02);float shore=smoothstep(.25-aa,.25+aa,land.a);if(shore<.01)discard;
    float close=1.-smoothstep(250.,1500.,away),closer=1.-smoothstep(60.,420.,away);
    float grain=mix(.5,gNoise(w*.11)*.55+gNoise(w*.031)*.45,close),fine=mix(.5,gNoise(w*.9)*.6+gNoise(w*2.7)*.4,closer);
    float green=smoothstep(-.012,.03,land.g-max(land.r,land.b)*.97);
-   float turf=smoothstep(.35,.62,green*.75+gNoise(w*.21)*.35+gNoise(w*.9)*.2),paved=(1.-green)*smoothstep(.56,.66,gNoise(w*.045+7.)*.7+gNoise(w*.17)*.3)*(1.-smoothstep(.35,.5,land.r));
+   float turf=smoothstep(.35,.62,green*.75+gNoise(w*.21)*.35+gNoise(w*.9)*.2),sat=(max(land.r,max(land.g,land.b))-min(land.r,min(land.g,land.b)))/max(land.g,.02),paved=(1.-smoothstep(.10,.30,sat+gNoise(w*.13)*.10))*(1.-turf*.7);
    float near1=1.-smoothstep(120.,620.,away),near2=1.-smoothstep(500.,1900.,away);
-   vec3 sand=photo(w*.19,6.)*mix(vec3(1.),photo(w.yx*.043,6.),.8),grass=photo(w*.23,7.)*mix(vec3(1.),photo(w.yx*.051,7.),.8),slabs=photo(w*.30,5.)*vec3(1.02,1.,.97);
-   vec3 ph=mix(mix(sand,grass,turf),slabs,paved);
+   vec2 wb=vec2(w.x*.83-w.y*.56,w.x*.56+w.y*.83);float swap=smoothstep(.38,.62,gNoise(w*.16+gNoise(w*.7)*.4));
+   vec3 sand=mix(photo(w*.19,6.),photo(wb*.147+.4,6.),swap),grass=mix(photo(w*.23,7.),photo(wb*.181+.3,7.),swap),slabs=photo(w*.30,5.)*vec3(1.02,1.,.97);
+   vec3 ph=mix(mix(sand,grass,turf),slabs,paved);ph=pow(max(ph,vec3(.02)),vec3(1.7));
    vec3 soil=land.rgb*(.74+grain*.40+fine*.12);
-   soil=mix(soil,soil*vec3(.62,.86,.42),turf*.75);soil=mix(soil,vec3(dot(soil,vec3(.33)))*vec3(1.12,1.05,.95)*1.1,paved*.7);
+   soil=mix(soil,vec3(dot(soil,vec3(.33)))*vec3(.80,.92,.42),turf*.72);soil=mix(soil,vec3(dot(soil,vec3(.33)))*vec3(1.12,1.05,.95)*1.1,paved*.7);
    soil*=mix(vec3(1.),ph,.85*max(near1,near2*.35));
-   soil=mix(soil,vec3(.33,.19,.10)*ph,.35*near2*(1.-turf)*(1.-paved)*smoothstep(.5,.7,gNoise(w*.07+31.)));   // red laterite where the grass has worn away
-   soil*=mix(vec3(.27,.33,.45),vec3(1.),lit);                         // baked sun shadows, sky-blue fill
+   soil=mix(soil,vec3(.33,.19,.10)*ph,.35*near2*(1.-turf)*(1.-paved)*smoothstep(.5,.7,gNoise(w*.07+31.)));
+   soil*=1.-.22*near2*smoothstep(.45,.75,gNoise(w*.35+3.)*.6+gNoise(w*.09)*.4);   // red laterite where the grass has worn away
+   soil*=mix(vec3(.25,.29,.37),vec3(1.),lit);                         // baked sun shadows, sky-blue fill
    soil=mix(soil*vec3(.62,.60,.56),soil,smoothstep(.27,.47,land.a));   // damp edge at the waterline
    float grey=dot(soil,vec3(.3,.59,.11));soil=mix(vec3(grey),soil,.80);soil=soil/(1.+max(grey-.26,0.)*1.1);
    diffuseColor=vec4(soil,shore);`}));
@@ -88,8 +90,8 @@ export function createRoads(roads,ground,half,farHalf,mast){
  const vertex={head:'attribute vec4 road;varying vec4 vRoad;',body:' vRoad=road;'};
  const flat=buffer(),deck=buffer(),sides=buffer(),piers=[];
  for(const kind of [0,1,2,3,4,5])for(const r of roads)if(r.kind===kind&&!r.bridge)ribbon(flat,r.points,r.width,kind);
- const flatMesh=new THREE.Mesh(finish(flat),groundMaterial(ground,half,farHalf,'lagos-road-3',{},vertex,{head:look.head,body:look.body+`
-   diffuseColor=vec4(tar*mix(vec3(.27,.33,.45),vec3(1.),lit),1.-smoothstep(1.-px*1.5,1.,abs(u)));`}));
+ const flatMesh=new THREE.Mesh(finish(flat),groundMaterial(ground,half,farHalf,'lagos-road-4',{},vertex,{head:look.head,body:look.body+`
+   diffuseColor=vec4(tar*mix(vec3(.25,.29,.37),vec3(1.),lit),1.-smoothstep(1.-px*1.5,1.,abs(u)));`}));
  flatMesh.receiveShadow=true;flatMesh.name='Streets';flatMesh.renderOrder=-10;flatMesh.frustumCulled=false;root.add(flatMesh);
  // Elevated decks are solid: road surface, concrete edge and parapet, and piers down to the water.
  const wall=(p,q,s,width)=>{const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz)||1,ox=-dz/l*width/2*s,oz=dx/l*width/2*s,k=sides.position.length/3;for(const [a,y]of [[p,1.05],[p,-1.5],[q,1.05],[q,-1.5]])sides.position.push(a[0]+ox,Math.max(-.5,a[2]+y),a[1]+oz);sides.index.push(k,k+1,k+2,k+2,k+1,k+3);};

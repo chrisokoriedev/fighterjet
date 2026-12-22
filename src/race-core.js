@@ -2,7 +2,7 @@ import { Vector3, CatmullRomCurve3, MathUtils } from 'three';
 
 export const RACE_LAPS=3;
 export const TRACKS={
- lagos:{name:'LAGOS HARBOUR',subtitle:'Commodore Channel / Marina / Third Mainland Bridge / Ikoyi',radius:72,points:[[-1050,112,900],[-2250,104,-150],[-3050,118,-1250],[-2450,132,-2450],[-1250,112,-2600],[50,142,-1750],[450,138,-350],[-100,108,520]]},
+ lagos:{name:'LAGOS HARBOUR',subtitle:'Commodore Channel / Marina / Third Mainland Bridge / Ikoyi',radius:72,points:[[-1050,112,900],[-2250,104,-150],[-3050,118,-1250],[-2480,132,-1960],[-1250,112,-2170],[50,142,-1750],[450,138,-350],[-100,108,520]]},
  space:{name:'SHATTERED BELT',subtitle:'Orbital circuit / asteroid fringe / planet-side sweep',radius:70,points:[[0,425,250],[-450,470,-350],[-900,530,-1050],[-200,470,-1900],[700,560,-2300],[1350,530,-1300],[1100,440,-120],[350,425,650]]}
 };
 

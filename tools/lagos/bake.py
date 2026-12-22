@@ -168,6 +168,12 @@ def bake_ground(cx,cz,half,path,quality):
     fill=np.stack([spread(g[...,c]*inner)/np.maximum(weight,.02) for c in range(3)],-1);blend=(1-inner)[...,None]*known*land[...,None]
     g=g*(1-blend)+fill*blend
     ground=Image.fromarray(np.clip(g,0,255).astype(np.uint8))
+    # Yards: concrete around offices and flats, swept earth around houses. Placed by rule, not surveyed.
+    for test,reach,color,strength in ((lambda b:b[6]<=9 and b[3]>60,5,(168,142,108),.5),(lambda b:b[6]>9 or b[3]>900,13,(146,143,137),.82)):
+        m=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(m);w=int(2*reach*K)
+        for b in buildings:
+            if test(b) and b[5]<2700:q=S(b[2]);d.polygon(q,fill=255);d.line(q+q[:2],fill=255,width=w)
+        a=np.asarray(m.filter(ImageFilter.GaussianBlur(1.4*K/.315)),np.float32)[...,None]/255*strength*land[...,None];g=np.asarray(ground,np.float32);ground=Image.fromarray(np.clip(g*(1-a)+(np.array(color)*.75+g.mean(-1,keepdims=True)*.25)*a,0,255).astype(np.uint8))
     foot=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(foot)
     for b in buildings:d.polygon(S(b[2]),fill=255)
     shade=np.asarray(foot.filter(ImageFilter.GaussianBlur(2.6*K/.315)),np.float32)/255  # soft contact shadow around each building
@@ -262,6 +268,7 @@ for cls,flags,width,run,_ in roads:
 trees=[(float(x),float(z),float(q),e) for x,z,q,e in trees][:40000];print('trees',len(trees))
 
 # ---------------------------------------------------------------- compound walls: most plots in Lagos are fenced. Placed by rule, not surveyed.
+quant_=lambda v:max(-32767,min(32767,round(v*4)))
 taken=np.asarray(Image.fromarray(blocked.astype(np.uint8)*255)).copy()>0;fences=[]
 for i,t,r,A,cx,cz,h,kind in buildings:
     if not in_core(cx,cz) or not 90<A<2600 or h>30 or rnd(i,11)>.8:continue
@@ -279,14 +286,28 @@ for i,t,r,A,cx,cz,h,kind in buildings:
         fences+=[*pts[best[0]],*pts[best[1]]]
         for y,x in cells[best[0]:best[1]+1]:taken[max(0,y-1):y+2,max(0,x-1):x+2]=True
 print('fences',len(fences)//4)
+parked=[]   # rows of parked cars beside the larger buildings
+for i,t,r,A,cx,cz,h,kind in buildings:
+    if not in_core(cx,cz) or (h<9 and A<700) or cz>4300:continue
+    for k in range(len(r)):
+        p0,p1=r[k],r[(k+1)%len(r)];l=math.dist(p0,p1)
+        if l<14 or rnd(i,40+k)>.62:continue
+        ux,uz=(p1[0]-p0[0])/l,(p1[1]-p0[1])/l;ox,oz=uz,-ux
+        for s in np.arange(2,l-2,2.75):
+            if rng.random()<.38:continue
+            x=p0[0]+ux*s+ox*6.4;z=p0[1]+uz*s+oz*6.4;spots=[(int((z+oz*q+NEAR)*K),int((x+ox*q+NEAR)*K)) for q in(-2,0,2)]
+            if any(taken[y,x_] for y,x_ in spots):continue
+            parked+=[quant_(x),quant_(z),int(((math.atan2(ox,oz)+(math.pi if rng.random()<.5 else 0))%(2*math.pi))*1000)]
+print('parked',len(parked)//3)
 
 # ---------------------------------------------------------------- illustrated map for the minimap and the big map
-M=2600;q=M*2/(2*NEAR);T=lambda pts:[((x+NEAR)*q,(z+NEAR)*q) for x,z in pts]
-base=np.asarray(ground.resize((M*2,M*2),Image.BICUBIC).filter(ImageFilter.GaussianBlur(2)),np.float32);base=base*.62+np.array([222,214,186])*.38
-wet=np.asarray(mask.resize((M*2,M*2),Image.BICUBIC),np.float32)/255;shallow=np.asarray(mask.resize((650,650),Image.BOX).filter(ImageFilter.GaussianBlur(7)).resize((M*2,M*2),Image.BICUBIC),np.float32)/255
+AREA=(-400,900,4700);M=3000;q=M*2/(2*AREA[2]);ax,az=AREA[0]-AREA[2],AREA[1]-AREA[2];T=lambda pts:[((x-ax)*q,(z-az)*q) for x,z in pts]
+km=SIZE/(2*NEAR);crop=[(ax+NEAR)*km,(az+NEAR)*km,(ax+NEAR+2*AREA[2])*km,(az+NEAR+2*AREA[2])*km]
+base=np.asarray(ground.resize((M*2,M*2),Image.BICUBIC,box=crop).filter(ImageFilter.GaussianBlur(2)),np.float32);base=base*.62+np.array([222,214,186])*.38
+wet=np.asarray(mask.resize((M*2,M*2),Image.BICUBIC,box=crop),np.float32)/255;shallow=np.asarray(mask.resize((650,650),Image.BICUBIC,box=crop).filter(ImageFilter.GaussianBlur(7)).resize((M*2,M*2),Image.BICUBIC),np.float32)/255
 sea_c=np.array([24,92,120])+(np.array([92,176,184])-np.array([24,92,120]))*np.clip(shallow*1.5,0,1)[...,None]
 im=Image.fromarray(np.clip(np.where(wet[...,None]>.5,base,sea_c),0,255).astype(np.uint8));d=ImageDraw.Draw(im)
-for x,z,y in [(t[0],t[1],t[2]) for t in trees]:cx,cz=(x+NEAR)*q,(z+NEAR)*q;d.ellipse([cx-3,cz-3,cx+3,cz+3],fill=(86,124,72))
+for x,z,y in [(t[0],t[1],t[2]) for t in trees]:cx,cz=(x-ax)*q,(z-az)*q;d.ellipse([cx-3,cz-3,cx+3,cz+3],fill=(86,124,72))
 for cls,flags,width,run,_ in sorted(roads,key=lambda r:r[0]):
     pts=T([v[:2] for v in run]);w=max(2,round(width*q*(1.5 if cls>2 else .8)))
     if cls>2 or flags&1:d.line(pts,fill=(120,104,84),width=w+4,joint='curve')
@@ -335,13 +356,13 @@ mast=[round(mx,1),round(mz,1),round(ang,4)]
 for side in(-1,1):solids.append([round(v,2) for v in (mx-math.sin(ang)*15*side,mz+math.cos(ang)*15*side,2.4,3.2,ang,92)])
 parks=sum(1 for _,t,r,_ in areas if t.get('leisure') in('park','garden'))
 print('boats',len(boats),boats,'mast',mast,'parks',parks)
-sections={'coords':np.array(coords,'<i2'),'treeCoords':np.array(tcoords,'<i2'),'height':np.array(bheight,'<u2'),'roadCount':np.array(rcount,'<u2'),'roadHeight':np.array(rheight,'u1'),'roadWidth':np.array(rwidth,'<u2'),'fences':np.array([quant(v) for v in fences],'<i2'),'solids':np.array(solids,'<f4').ravel(),'count':np.array(bcount,'u1'),'kind':np.array(bkind,'u1'),'color':np.array(bcolor,'u1').ravel(),'roadClass':np.array(rclass,'u1'),'roadFlags':np.array(rflags,'u1'),'treeSize':np.array(tsize,'u1')}
+sections={'coords':np.array(coords,'<i2'),'treeCoords':np.array(tcoords,'<i2'),'height':np.array(bheight,'<u2'),'roadCount':np.array(rcount,'<u2'),'roadHeight':np.array(rheight,'u1'),'roadWidth':np.array(rwidth,'<u2'),'parked':np.array(parked,'<i2'),'fences':np.array([quant(v) for v in fences],'<i2'),'solids':np.array(solids,'<f4').ravel(),'count':np.array(bcount,'u1'),'kind':np.array(bkind,'u1'),'color':np.array(bcolor,'u1').ravel(),'roadClass':np.array(rclass,'u1'),'roadFlags':np.array(rflags,'u1'),'treeSize':np.array(tsize,'u1')}
 TYPE={'<i2':'Int16','<u2':'Uint16','<f4':'Float32','|u1':'Uint8'};table={};blob=b''
 for k,v in sections.items():
     blob+=b'\0'*(-len(blob)%4);table[k]=[TYPE[v.dtype.str],len(blob),int(v.size)];blob+=v.tobytes()
 named=[[n,round(x),round(z),p] for x,z,n,p in places if inside((x,z))]
 stadiums=[[t.get('name','Stadium'),*[round(sum(q[a] for q in r)/len(r)) for a in(0,1)]] for _,t,r,_ in areas if t.get('leisure')=='stadium']
-header=json.dumps({'half':NEAR,'core':CORE,'farHalf':FAR,'sections':table,'places':named,'landmarks':sorted(landmarks,key=lambda l:-l[3])[:60],'stadiums':stadiums,'heightsTagged':tagged,'sun':SUN,'boats':boats,'mast':mast,'parks':parks,'credits':'Map data (c) OpenStreetMap contributors (ODbL). Imagery: Sentinel-2 cloudless 2016 by EOX, contains modified Copernicus Sentinel data 2016.'},ensure_ascii=False).encode()
+header=json.dumps({'half':NEAR,'core':CORE,'area':AREA,'farHalf':FAR,'sections':table,'places':named,'landmarks':sorted(landmarks,key=lambda l:-l[3])[:60],'stadiums':stadiums,'heightsTagged':tagged,'sun':SUN,'boats':boats,'mast':mast,'parks':parks,'credits':'Map data (c) OpenStreetMap contributors (ODbL). Imagery: Sentinel-2 cloudless 2016 by EOX, contains modified Copernicus Sentinel data 2016.'},ensure_ascii=False).encode()
 header+=b' '*(-(len(header)+8)%4)
 open(OUT+'city.bin','wb').write(b'LGS1'+len(header).to_bytes(4,'little')+header+blob)
 old=json.load(open('data/world-colliders.json'));old.pop('boxes',None);old['solids']=[[round(v,2) for v in s] for s in solids];json.dump(old,open('data/world-colliders.json','w'),separators=(',',':'))

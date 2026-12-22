@@ -19,14 +19,14 @@ export class TacticalRadar {
   }
   zoom(direction){const ranges=[325,650,1300,2600,3500,7000],i=ranges.indexOf(this.zoomRange);this.zoomRange=ranges[MathUtils.clamp(i+direction,0,ranges.length-1)];}
   draw(player,enemies,pickups,rocks,expanded=false,world=null,race=null){
-    const ctx=this.ctx,c=110,r=HALF,range=expanded?(world?Math.min(this.zoomRange,world.city.half):this.zoomRange):world?1300:650,size=expanded?1320:440;
+    const ctx=this.ctx,c=110,r=HALF,range=expanded?(world?Math.min(this.zoomRange,world.city.area[2]):this.zoomRange):world?1300:650,size=expanded?1320:440;
     if(this.canvas.width!==size)this.canvas.width=this.canvas.height=size;
     this.range=range;ctx.setTransform(size/220,0,0,size/220,0,0);ctx.clearRect(0,0,220,220);
     this.forward.set(0,0,-1);if(!this.northUp)this.forward.applyQuaternion(player.quaternion);this.forward.y=0;
     if(this.forward.lengthSq()<.01)this.forward.set(0,0,-1);this.forward.normalize();
     this.right.crossVectors(this.forward,UP).normalize();
     // The big north-up map stops at the edge of the surveyed city instead of running past it.
-    this.center.copy(player.position);if(expanded&&world&&this.northUp){const limit=world.city.half-range;this.center.x=MathUtils.clamp(this.center.x,-limit,limit);this.center.z=MathUtils.clamp(this.center.z,-limit,limit);}
+    this.center.copy(player.position);if(expanded&&world&&this.northUp){const [ax,az,half]=world.city.area,limit=half-range;this.center.x=MathUtils.clamp(this.center.x,ax-limit,ax+limit);this.center.z=MathUtils.clamp(this.center.z,az-limit,az+limit);}
     // Text and symbols keep a readable size on the small map and stay fine on the large one.
     const unit=expanded?1:1.75,plain=pos=>{this.relative.copy(pos).sub(this.center);return {x:c+this.relative.dot(this.right)*r/range,y:c-this.relative.dot(this.forward)*r/range};};
     const project=pos=>{

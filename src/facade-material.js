@@ -10,11 +10,11 @@ export function facadeMaterial(surfaces,sun){
   Object.assign(shader.uniforms,{tSurface:{value:surfaces.color},tDetail:{value:surfaces.detail},uSun:{value:sun}});
   shader.vertexShader=('attribute vec4 wall;attribute vec4 color;varying vec4 vTint;varying vec4 vWall;varying vec3 vPos,vOut;\n'+shader.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\n vTint=color;vWall=vec4(wall.xyz/16.,wall.w);vPos=(modelMatrix*vec4(position,1.)).xyz;vOut=normal;');
   shader.fragmentShader=(`varying vec4 vTint;varying vec4 vWall;varying vec3 vPos,vOut;uniform vec3 uSun;\n${SURFACE_GLSL}
-float gGlass=0.,gLit=1.,gRough=.9,gAo=1.;vec3 gN=vec3(0,1,0);
+float gMirror=0.,gGlass=0.,gLit=1.,gRough=.9,gAo=1.;vec3 gN=vec3(0,1,0);
 float band(float v,float lo,float hi,float w){return smoothstep(lo-w,lo+w,v)-smoothstep(hi-w,hi+w,v);}
 `+shader.fragmentShader).replace('#include <color_fragment>',`#include <color_fragment>
   float code=floor(vTint.a*255.+.5),style=floor(code/32.),seed=code-style*32.,part=floor(vWall.w/256.+.001),edge=vWall.w-part*256.;
-  vec3 tint=pow(vTint.rgb,vec3(2.2)),N=normalize(vOut),V=vPos-cameraPosition;float away=length(V);V/=away;gN=N;
+  vec3 tint=pow(vTint.rgb,vec3(2.2))*.84,N=normalize(vOut),V=vPos-cameraPosition;float away=length(V);V/=away;gN=N;
   float close=1.-smoothstep(60.,260.,away),mid=1.-smoothstep(350.,1100.,away);
   if(part>.5&&part<1.5){                                   // flat roof: stained screed and patches of felt
    vec2 q=vPos.xz;vec3 ph=photo(q*.16,2.),d=relief(q*.16,2.);
@@ -108,11 +108,12 @@ float band(float v,float lo,float hi,float w){return smoothstep(lo-w,lo+w,v)-smo
    }
    gAo*=mix(.55,1.,smoothstep(-.5,7.,y));tint=wallc;
   }
-  gRough=mix(gRough,.06,gGlass);diffuseColor.rgb=tint;`)
+  gMirror=step(1.5,style)*step(style,2.5);if(!(tint.r>=0.&&tint.r<4.))tint=vec3(.05);
+  gRough=mix(gRough,.05,gGlass);diffuseColor.rgb=tint;`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gRough,.05,1.);')
   .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
-  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor=mix(material.specularColor,vec3(.17,.18,.19),gGlass);')
+  .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor=mix(material.specularColor,mix(vec3(.15,.16,.17),vec3(.46,.52,.56),gMirror),gGlass);')
   .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=gLit;'))
   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=gAo;reflectedLight.indirectSpecular*=mix(gAo*gAo,1.,gGlass);');
- };m.customProgramCacheKey=()=>'lagos-facade-3';return m;
+ };m.customProgramCacheKey=()=>'lagos-facade-4';return m;
 }

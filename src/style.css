@@ -166,6 +166,7 @@ body:has(#boss-hud:not(.hidden)) #notification{top:228px}
 .racer-tag>span{font-size:14px;font-weight:600}.racer-tag>small{display:block;margin-top:2px;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
 .racer-tag.seeker-locked{border-color:var(--ok);background:#12412ae0}
 #target-distance{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;white-space:nowrap;text-shadow:0 1px 4px #0a1524}
+#fighter-hud{position:absolute;left:0;top:0;pointer-events:none;z-index:1}body:not(.fighter-controls) .fighter-only{display:none}.fighter-hud .cockpit-flight,.fighter-hud .cockpit-ladder,.fighter-hud #crosshair .crosshair-dot{display:none}.flight-control-options button:first-child{grid-column:1/-1}
 #crosshair{opacity:.9}.crosshair-ring{border-color:#ffffffb0 transparent}.crosshair-dot{background:#fff}
 
 /* Cockpit: the printed instruments take the bottom of the screen. */
