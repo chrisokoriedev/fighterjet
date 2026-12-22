@@ -19,6 +19,7 @@ import { shadowZone } from './city-ground.js';
 import { FEET, FighterFlight, KNOTS } from './fighter-flight.js';
 import { FighterHud } from './fighter-hud.js';
 import { FlightStick } from './flight-stick.js';
+import { SteadyFrames } from './steady-frames.js';
 import { EnemySeeker } from './enemy-seeker.js';
 import { OnlineSession } from './online-session.js';
 import {CockpitView} from './cockpit-view.js';
@@ -766,8 +767,9 @@ function advanceRaceFrame(seconds){
  }
 }
 let lastRaceHUD=0;
-let last=performance.now();let adaptiveResolution=Math.min(devicePixelRatio,visualDirector.pixelRatioCap());
+const steadyFrames=new SteadyFrames();let last=performance.now();let adaptiveResolution=Math.min(devicePixelRatio,visualDirector.pixelRatioCap());
 function animate(now){requestAnimationFrame(animate);const rawDt=(now-last)/1000;const dt=Math.min(rawDt,.08);last=now;frame++;fps=lerp(fps,1/Math.max(.001,rawDt),.12);
+ stick.poll(mouse,state.mode==='playing');
  if(online.active){onlineFrame(dt);if(notificationTimer>0){notificationTimer-=dt;if(notificationTimer<=0)$('notification').classList.remove('visible');}}
  else if(state.mode==='playing'){
   if(race.active||state.activity==='endless')advanceRaceFrame(rawDt);
@@ -786,7 +788,7 @@ function animate(now){requestAnimationFrame(animate);const rawDt=(now-last)/1000
  if(profile.world==='lagos')lagos.update(now*.001,camera,state.mode==='menu'?null:player);
  chargedBeam.syncVisuals();
  sky.position.copy(camera.position);stars.position.copy(camera.position).multiplyScalar(.92);
- camera.updateMatrixWorld();plasmaVisuals.update(state.time);updateSteeringGuide();flightAudio.update(state,player,camera,online.active?[...online.actors.values()]:race.active?race.rivals:enemies,velocity);updateTags();if(race.active?now-lastRaceHUD>=100:frame%5===0){updateHUD();lastRaceHUD=now;}if(frame%30===0){$('fps').textContent=`${Math.min(144,Math.round(fps))} FPS`;if(frame>60&&fps<32&&adaptiveResolution>1){adaptiveResolution=Math.max(1,adaptiveResolution-.10);renderer.setPixelRatio(adaptiveResolution);}else if(frame%120===0&&fps>54&&adaptiveResolution<Math.min(devicePixelRatio,visualDirector.pixelRatioCap())){adaptiveResolution=Math.min(Math.min(devicePixelRatio,visualDirector.pixelRatioCap()),adaptiveResolution+.1);renderer.setPixelRatio(adaptiveResolution);}}
+ camera.updateMatrixWorld();plasmaVisuals.update(state.time);updateSteeringGuide();flightAudio.update(state,player,camera,online.active?[...online.actors.values()]:race.active?race.rivals:enemies,velocity);updateTags();if(race.active?now-lastRaceHUD>=100:frame%5===0){updateHUD();lastRaceHUD=now;}if(frame%30===0){$('fps').textContent=`${Math.min(144,Math.round(fps))} FPS`;if(frame>90&&!document.hidden&&state.mode==='playing'){adaptiveResolution=steadyFrames.update(fps,Math.min(devicePixelRatio,visualDirector.pixelRatioCap()),now,renderer.getPixelRatio());if(Math.abs(renderer.getPixelRatio()-adaptiveResolution)>.011)renderer.setPixelRatio(adaptiveResolution);}}
  for(const p of pickups)updatePickupVisual(p.mesh,camera,player);for(const p of online.supplies.values())updatePickupVisual(p.mesh,camera,player);
  visualDirector.update(dt,player.position,fps);const cap=visualDirector.pixelRatioCap();if(renderer.getPixelRatio()>cap){adaptiveResolution=Math.min(adaptiveResolution,cap);renderer.setPixelRatio(cap);}const exteriorVisible=player.visible;if(cockpit.active&&state.mode!=='menu')player.visible=false;visualDirector.render(dt);player.visible=exteriorVisible;
 }

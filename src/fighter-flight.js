@@ -32,7 +32,7 @@ export class FighterFlight {
  collisionAhead(player,speed,limit,y){
   if(!this.ground)return false;this.nose.set(0,0,-1).applyQuaternion(player.quaternion);const sink=-this.nose.y*speed,room=player.position.y-this.ground(player.position);
   if(this.recovering)return this.nose.y<.04&&room<260;
-  if(sink<4)return false;const radius=speed/clamp(limit*G/Math.max(speed,38),.2,1.2),upright=Math.abs(this.bank)>.6?.75:.3,need=radius*(1-Math.sqrt(Math.max(0,1-this.nose.y**2)))+sink*upright+14;
+  if(sink<4)return false;const radius=speed/clamp(limit*G/Math.max(speed,38),.2,1.2),upright=Math.abs(this.bank)>.6?1.05:.55,need=1.15*radius*(1-Math.sqrt(Math.max(0,1-this.nose.y**2)))+sink*upright+18;
   return room<need&&!(y>.75&&Math.cos(this.bank)>.6&&room>need*.55);
  }
  // Speed comes from thrust against drag; climbing and hard turning cost it, diving gives it back.

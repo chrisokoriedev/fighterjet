@@ -6,15 +6,16 @@ import { Water } from 'three/addons/objects/Water.js';
 export function createCoastalWater(ground,sunDirection,half,farHalf){
  const normals=new THREE.TextureLoader().load(`${import.meta.env?.BASE_URL??'/'}textures/waternormals.jpg`);normals.wrapS=normals.wrapT=THREE.RepeatWrapping;normals.anisotropy=4;
  const water=new Water(new THREE.PlaneGeometry(farHalf*2,farHalf*2,24,24),{textureWidth:512,textureHeight:512,waterNormals:normals,sunDirection:sunDirection.clone(),sunColor:0xfff0d2,waterColor:0x0b5c6b,distortionScale:3.4,fog:true});
- water.name='Lagos lagoon, harbour and Atlantic';water.rotation.x=-Math.PI/2;water.position.y=0;water.renderOrder=-30;
- const m=water.material;m.depthTest=false;m.depthWrite=false;m.uniforms.size.value=2.2;
- Object.assign(m.uniforms,{tNear:{value:ground.near},tFar:{value:ground.far}});
+ water.name='Lagos lagoon, harbour and Atlantic';water.rotation.x=-Math.PI/2;water.position.y=0;water.renderOrder=10;
+ const m=water.material;m.depthTest=true;m.depthWrite=false;m.uniforms.size.value=2.2;
+ Object.assign(m.uniforms,{tNear:{value:ground.near},tFar:{value:ground.far},tCore:{value:ground.core},uCore:ground.area});
  const swap=(a,b)=>{if(!m.fragmentShader.includes(a))console.warn('water shader changed:',a);m.fragmentShader=m.fragmentShader.replace(a,b);};
- swap('uniform float alpha;','uniform float alpha;\nuniform sampler2D tNear,tFar;');
+ swap('uniform float alpha;','uniform float alpha;\nuniform sampler2D tNear,tFar,tCore;uniform vec3 uCore;');
  swap('void main() {',`void main() {
   vec2 w=worldPosition.xz;float edge=max(abs(w.x),abs(w.y));bool close=edge<${(half-60).toFixed(1)};
   vec2 nearUv=w/${(half*2).toFixed(1)}+.5,farUv=w/${(farHalf*2).toFixed(1)}+.5;
   float solid=close?texture2D(tNear,nearUv).a:texture2D(tFar,farUv).a;
+  vec2 inCore=abs(w-uCore.xy);if(max(inCore.x,inCore.y)<uCore.z-90.)solid=texture2D(tCore,(w-uCore.xy)/(uCore.z*2.)+.5).a;
   if(solid>.6)discard;
   // Averaged coastline a few dozen metres wide: pale shallows and a surf line.
   float shoal=close?textureLod(tNear,nearUv,4.).a*.6+textureLod(tNear,nearUv,5.5).a*.4:textureLod(tFar,farUv,2.).a;`);

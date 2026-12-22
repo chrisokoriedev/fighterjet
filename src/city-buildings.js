@@ -43,13 +43,13 @@ export function createBuildings(city,sunDirection,surfaces,street=()=>{}){
  for(let i=0,k=0;i<f.length;i+=4,k++){const x0=f[i]/4,z0=f[i+1]/4,x1=f[i+2]/4,z1=f[i+3]/4,l=Math.hypot(x1-x0,z1-z0),ex=(x1-x0)/l,ez=(z1-z0)/l,tone=shades[k%5],high=2+hash(k,3)*.8,gate=l>13&&hash(k,4)<.45;
   fineFor((x0+x1)/2,(z0+z1)/2).list.push({draw(m){const run=(a,b)=>m.box(x0+ex*(a+b)/2,z0+ez*(a+b)/2,ex,ez,b-a,.24,0,high,tone,k%32,PART.plain);if(gate){const g=l*.5;run(0,g-2.4);run(g+2.4,l);m.box(x0+ex*g,z0+ez*g,ex,ez,4.7,.1,.1,high+.1,gates[k%4],0);for(const s of [-2.5,2.5])m.box(x0+ex*(g+s),z0+ez*(g+s),ex,ez,.5,.5,0,high+.5,tone,k%32,PART.plain);}else run(0,l);}});}
  street((x,z,draw)=>fineFor(x,z).list.push({draw}));
- const material=facadeMaterial(surfaces,sunDirection),root=new THREE.Group(),low=[],tall=[];root.name='Lagos buildings (OpenStreetMap)';let triangles=0;
+ const material=facadeMaterial(surfaces,sunDirection),root=new THREE.Group(),low=[],tall=[];root.name='Lagos buildings (OpenStreetMap)';let triangles=0;const details=new THREE.Group();details.name='Building details';root.add(details);
  for(const o of cells.values()){const mesh=o.mesh(material);triangles+=o.index.length/3;root.add(mesh);(o.tall?tall:low).push(mesh);}
  const near=[...fine.values()];let built=0;
- const buildNear=o=>{const m=new Mesher(o.cx,o.cz);for(const b of o.list)b.draw?b.draw(m):dress(m,b);o.mesh=m.mesh(material);o.mesh.name='Building details';o.mesh.visible=false;o.list=null;root.add(o.mesh);built++;};
+ const buildNear=o=>{const m=new Mesher(o.cx,o.cz);for(const b of o.list)b.draw?b.draw(m):dress(m,b);o.mesh=m.mesh(material);o.mesh.visible=false;o.list=null;details.add(o.mesh);built++;};
  // At most one new cell per frame, nearest first, so flying never stalls.
  const update=(x,z,budget=1)=>{let next=[];for(const o of near){const d=Math.hypot(o.cx-x,o.cz-z);if(o.mesh)o.mesh.visible=d<SEE;else if(d<SEE+450)next.push([d,o]);}if(next.length){next.sort((a,b)=>a[0]-b[0]);for(const [,o] of next.slice(0,budget))buildNear(o);}};
- return {root,low,tall,material,triangles,count:count.length,update,details:()=>({cells:near.length,built})};
+ return {root,low,tall,material,triangles,count:count.length,update,detailRoot:details,details:()=>({cells:near.length,built})};
 }
 const inward=(ring,k,d)=>{const n=ring.length,p=ring[k],a=ring[(k+n-1)%n],b=ring[(k+1)%n];let ux=p[0]-a[0],uz=p[1]-a[1],vx=b[0]-p[0],vz=b[1]-p[1];const lu=Math.hypot(ux,uz)||1,lv=Math.hypot(vx,vz)||1;ux/=lu;uz/=lu;vx/=lv;vz/=lv;let nx=-(uz+vz),nz=ux+vx;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const s=d/Math.max(.45,-(nx*uz)+nz*ux);return [p[0]+nx*s,p[1]+nz*s];};
 function shell(out,o,core){

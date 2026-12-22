@@ -47,14 +47,14 @@ export class LagosWorld {
   this.obstacles=this.grid.solids.map(o=>({solid:o,pos:new THREE.Vector3(o.x,o.top/2,o.z),r:Math.max(o.hw,o.hd),box:new THREE.Box3(new THREE.Vector3(o.x-o.ex,0,o.z-o.ez),new THREE.Vector3(o.x+o.ex,o.top,o.z+o.ez)),type:'building',contains(p){const x=p.x-o.x,z=p.z-o.z;return p.y<o.top&&Math.abs(x*o.c+z*o.s)<o.hw&&Math.abs(z*o.c-x*o.s)<o.hd;}}));
   this.bridges=BRIDGES;this.trees=plantTrees(city,this.root);
   this.life=new LivingCity(this.root,city,this.roads);
-  this.water.hideFromMirror.push(this.land,this.streets,...this.buildings.low,...this.trees,...this.life.small);
+  this.water.hideFromMirror.push(this.land,this.streets,...this.buildings.low,...this.trees,...this.life.small,...this.life.parked,this.buildings.detailRoot);
   this.buildings.update(-1180,2050,14);this.map=assets.map;this.start=new THREE.Vector3(-1180,190,2050);this.detail={visible:0,total:this.buildings.low.length};
  }
  // Small buildings and trees too far away to read are skipped. The skyline and ground are always drawn.
  update(time,camera,player=null){
   this.water.material.uniforms.time.value=time;const {x,y,z}=camera.position,high=Math.min(700,y);let visible=0;
   for(const m of this.buildings.low){const [a,b]=m.userData.center;m.visible=Math.hypot(a-x,b-z)<4300+high;if(m.visible)visible++;}
-  for(const m of this.trees){const [a,b]=m.userData.center;m.visible=Math.hypot(a-x,b-z)<(m.userData.reach||2100+high);}
+  for(const m of this.trees){const [a,b]=m.userData.center;const away=Math.hypot(a-x,b-z);m.visible=away<(m.userData.reach||2100+high);if(m.userData.shapes)m.geometry=m.userData.shapes[away<950?0:1];}
   for(const m of this.life.parked){const [a,b]=m.userData.center;m.visible=Math.hypot(a-x,b-z)<1000;}
   this.buildings.update(x,z);
   this.detail.visible=visible;this.life.update(time,player?.position||camera.position);

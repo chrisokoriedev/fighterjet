@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SURFACE_GLSL } from './surfaces.js';
 
-// Water, land and roads are painted in that order without depth testing: everything else stands on them,
-// and coplanar ground can therefore never flicker, even from 1,400 m up.
-const paint={depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
+// Water, land and roads are painted in that order without writing depth, so coplanar ground can never flicker, even
+// from 1,400 m up. They come after the buildings, which saves shading ground that nobody can see.
+const paint={depthTest:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
 // Centre and radius of the area covered by the live shadow map; outside it the baked shadows take over.
 export const shadowZone={value:new THREE.Vector3(0,0,0)};
 const NOISE=`float gHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -46,7 +46,7 @@ export function createLand(ground,half,farHalf){
    soil=mix(soil*vec3(.62,.60,.56),soil,smoothstep(.27,.47,land.a));   // damp edge at the waterline
    float grey=dot(soil,vec3(.3,.59,.11));soil=mix(vec3(grey),soil,.80);soil=soil/(1.+max(grey-.26,0.)*1.1);
    diffuseColor=vec4(soil,shore);`}));
- mesh.receiveShadow=true;mesh.name='Lagos land (Sentinel-2 imagery)';mesh.renderOrder=-20;mesh.frustumCulled=false;return mesh;
+ mesh.receiveShadow=true;mesh.name='Lagos land (Sentinel-2 imagery)';mesh.renderOrder=20;mesh.frustumCulled=false;return mesh;
 }
 // Each road is a ribbon with mitred joints. uv.x runs across (-1..1), uv.y runs along in metres.
 function ribbon(out,points,width,style){
@@ -92,7 +92,7 @@ export function createRoads(roads,ground,half,farHalf,mast){
  for(const kind of [0,1,2,3,4,5])for(const r of roads)if(r.kind===kind&&!r.bridge)ribbon(flat,r.points,r.width,kind);
  const flatMesh=new THREE.Mesh(finish(flat),groundMaterial(ground,half,farHalf,'lagos-road-4',{},vertex,{head:look.head,body:look.body+`
    diffuseColor=vec4(tar*mix(vec3(.25,.29,.37),vec3(1.),lit),1.-smoothstep(1.-px*1.5,1.,abs(u)));`}));
- flatMesh.receiveShadow=true;flatMesh.name='Streets';flatMesh.renderOrder=-10;flatMesh.frustumCulled=false;root.add(flatMesh);
+ flatMesh.receiveShadow=true;flatMesh.name='Streets';flatMesh.renderOrder=30;flatMesh.frustumCulled=false;root.add(flatMesh);
  // Elevated decks are solid: road surface, concrete edge and parapet, and piers down to the water.
  const wall=(p,q,s,width)=>{const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz)||1,ox=-dz/l*width/2*s,oz=dx/l*width/2*s,k=sides.position.length/3;for(const [a,y]of [[p,1.05],[p,-1.5],[q,1.05],[q,-1.5]])sides.position.push(a[0]+ox,Math.max(-.5,a[2]+y),a[1]+oz);sides.index.push(k,k+1,k+2,k+2,k+1,k+3);};
  const pier=new THREE.BoxGeometry(1,1,1);

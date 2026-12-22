@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "node server/serve.js",
     "test": "playwright test",
-    "test:server": "node --test tests/rooms.test.js"
+    "test:server": "node --test tests/rooms.test.js tests/fighter-flight.test.js"
   },
   "dependencies": {
     "lucide": "^0.468.0",

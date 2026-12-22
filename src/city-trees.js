@@ -17,9 +17,9 @@ function card(center,size,round,tilt){
  const g=new THREE.PlaneGeometry(size,size).toNonIndexed(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt[0],tilt[1],tilt[2]));g.applyQuaternion(q);g.translate(...center);
  const p=g.attributes.position,n=g.attributes.normal,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.set(p.getX(i)-round[0],(p.getY(i)-round[1])*1.25+.9,p.getZ(i)-round[2]).normalize();n.setXYZ(i,v.x,v.y,v.z);}return g;
 }
-function broadleaf(count,radius,flat,base){
+function broadleaf(count,radius,flat,base,grow=1){
  const parts=[],centre=[0,base,0];
- for(let i=0;i<count;i++){const y=1-2*(i+.5)/count,a=i*2.39996,r=Math.sqrt(1-y*y),k=.66+random()*.34,c=[Math.cos(a)*r*radius*k,base+y*radius*flat*k,Math.sin(a)*r*radius*k];parts.push(shade(card(c,radius*(.95+random()*.35),centre,[random()*3,random()*6,random()*3]),(px,py)=>new THREE.Color().setScalar(.55+.5*THREE.MathUtils.clamp((py-base+radius*flat)/(radius*flat*1.9),0,1))));}
+ for(let i=0;i<count;i++){const y=1-2*(i+.5)/count,a=i*2.39996,r=Math.sqrt(1-y*y),k=.66+random()*.34,c=[Math.cos(a)*r*radius*k,base+y*radius*flat*k,Math.sin(a)*r*radius*k];parts.push(shade(card(c,radius*(.95+random()*.35)*grow,centre,[random()*3,random()*6,random()*3]),(px,py)=>new THREE.Color().setScalar(.55+.5*THREE.MathUtils.clamp((py-base+radius*flat)/(radius*flat*1.9),0,1))));}
  return parts;
 }
 function material(map,key){
@@ -31,6 +31,7 @@ function material(map,key){
 export function plantTrees(city,root){
  const trunk=(r0,r1,h)=>bark(new THREE.CylinderGeometry(r0,r1,h,5).translate(0,h/2,0),0x6b5a46);
  const mango=mergeGeometries([...broadleaf(38,3.8,.70,5.7),trunk(.2,.42,4.6)]),almond=mergeGeometries([...broadleaf(17,3.9,.28,5.2),...broadleaf(11,2.6,.32,7.4),trunk(.14,.32,7)]);
+ const farMango=mergeGeometries(broadleaf(9,3.6,.62,5.7,1.55)),farAlmond=mergeGeometries([...broadleaf(5,3.8,.25,5.3,1.5),...broadleaf(3,2.5,.3,7.4,1.5)]);
  const crown=[bark(new THREE.CylinderGeometry(.17,.3,9,6).translate(0,4.5,0),0x8b775a)];
  for(let k=0;k<11;k++){const g=new THREE.PlaneGeometry(1.7,5,1,3);g.translate(0,2.5,0);const p=g.attributes.position,lift=k%3===0?.55:k%3===1?.15:-.25;for(let i=0;i<p.count;i++){const t=p.getY(i)/5;p.setXYZ(i,p.getX(i),lift*t*3.2+Math.sin(t*2.2)*1.1-t*t*2.1,t*4.5);}g.rotateY(k*2.39996);g.translate(0,8.9,0);const f=g.toNonIndexed(),n=f.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0);crown.push(shade(f,(x,y)=>new THREE.Color().setScalar(.62+.38*THREE.MathUtils.clamp((y-6)/3.5,0,1))));}
  const palm=mergeGeometries(crown),leaves=material(canvasTexture(256,256,twig),'twig'),fronds=material(canvasTexture(128,512,frond),'frond');
@@ -39,7 +40,7 @@ export function plantTrees(city,root){
  const meshes=[],d=new THREE.Object3D(),tone=new THREE.Color();
  for(const {kind,list} of cells.values()){const mesh=new THREE.InstancedMesh([mango,almond,palm][kind],kind===2?fronds:leaves,list.length);
   list.forEach(([x,z,s],i)=>{d.position.set(x,0,z);d.rotation.set((s-.5)*.12,s*50,((s*7)%1-.5)*.12);const k=(kind===2?.8:.66)+s*(kind===2?.5:.85);d.scale.set(k,k*(.88+((s*13)%1)*.28),k);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);mesh.setColorAt(i,tone.setHSL(.15+((s*17)%1)*.13,.22+.2*((s*5)%1),.60+((s*29)%1)*.34));});
-  mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;mesh.userData.center=[mesh.boundingSphere.center.x,mesh.boundingSphere.center.z];meshes.push(mesh);root.add(mesh);}
+  mesh.computeBoundingSphere();if(kind<2)mesh.userData.shapes=[[mango,almond][kind],[farMango,farAlmond][kind]];mesh.castShadow=mesh.receiveShadow=true;mesh.userData.center=[mesh.boundingSphere.center.x,mesh.boundingSphere.center.z];meshes.push(mesh);root.add(mesh);}
  // Low scrub beside the trees, only drawn close by.
  const bush=mergeGeometries(broadleaf(9,1.5,.55,.55)),scrub=new Map();
  for(let i=0;i<city.treeSize.length;i++){const s=city.treeSize[i]/255,x=city.treeCoords[i*2]/4,z=city.treeCoords[i*2+1]/4;if(Math.max(Math.abs(x-CX),Math.abs(z-CZ))>city.core[2])continue;for(let k=0;k<2;k++){const a=(s*37+k*2.1)*6.28,r=3.5+((s*91+k*.37)%1)*7,key=`${Math.floor(x/400)},${Math.floor(z/400)}`;if(!scrub.has(key))scrub.set(key,[]);scrub.get(key).push([x+Math.cos(a)*r,z+Math.sin(a)*r,(s*53+k*.5)%1]);}}
