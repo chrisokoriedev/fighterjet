@@ -13,7 +13,7 @@
   <div id="damage-flash"></div>
   <div id="ui">
     <header class="topbar">
-      <a class="brand" href="#" id="brand-link" aria-label="Deadlight mission briefing"><svg viewBox="0 0 40 40" fill="none"><path d="M20 3 36 31H4L20 3Z" stroke="currentColor" stroke-width="2"/><path d="M20 13 30 31H10l10-18Z" fill="currentColor"/><path d="M5 36h30" stroke="currentColor" stroke-width="2"/></svg><span>DEADLIGHT<small>WORLD OPERATIONS</small></span></a>
+      <a class="brand" href="#" id="brand-link" aria-label="Deadlight mission briefing"><svg viewBox="0 0 40 40" fill="none"><path d="M20 3 36 31H4L20 3Z" stroke="currentColor" stroke-width="2"/><path d="M20 13 30 31H10l10-18Z" fill="currentColor"/><path d="M5 36h30" stroke="currentColor" stroke-width="2"/></svg><span>Deadlight</span></a>
       <div class="sector-nav"><span class="live-dot"></span> OUTER RIM <span class="nav-slash">/</span> SECTOR 07 <span class="nav-slash">/</span> <span class="muted">THE SHATTERED BELT</span></div>
       <div class="header-actions"><span class="connection"><span></span> SYSTEMS ONLINE</span><button id="sound-btn" class="icon-button" title="Mute / unmute audio (M)" aria-label="Mute audio"><i data-lucide="volume-2"></i></button><button id="help-btn" class="icon-button" title="Flight controls" aria-label="Flight controls"><i data-lucide="circle-help"></i></button><button id="pause-btn" class="icon-button" title="Pause (Esc)" aria-label="Pause game"><i data-lucide="pause"></i></button></div>
     </header>
@@ -35,14 +35,16 @@
     <div class="location-tag"><span class="live-dot"></span> <span id="flight-mode">KEYBOARD ARCADE · AUTO LEVEL</span> <span class="location-divider">|</span> <span id="coordinates">-128 / 042 / 780</span></div>
     <div id="proximity-cue"><span class="proximity-waves">)))</span><span id="proximity-text">CLOSE CONTACT</span><b id="proximity-side">›</b></div>
     <div id="combat-readout"><span class="live-dot"></span><strong id="combat-wave">WAVE 01</strong><i></i><span id="combat-count">4 HOSTILES</span><kbd>H</kbd></div>
-    <section id="slim-match" class="slim-instrument"><div class="slim-heading"><span class="live-dot"></span><span id="slim-mode">DEADLIGHT</span><strong id="slim-clock">00:00</strong></div><div class="slim-metrics"><span><small id="slim-a-label">POSITION</small><b id="slim-a">1/4</b></span><span><small id="slim-b-label">LAP</small><b id="slim-b">1/3</b></span><span><small id="slim-c-label">GATE</small><b id="slim-c">1/8</b></span></div></section>
-    <section id="slim-ship" class="slim-instrument"><div class="slim-heading"><span id="slim-flight-state">BANKED FLIGHT</span><strong id="slim-speed">0 M/S</strong></div><div class="slim-health"><span>H</span><div><i id="slim-hull"></i></div><span>S</span><div><i id="slim-shield"></i></div><b id="slim-hp-text">100 / 100</b></div><div class="slim-boost-line"><span>SHIFT / BOOST</span><div><i id="slim-boost"></i></div></div></section>
-    <section id="slim-weapons" class="slim-instrument"><div class="slim-heading"><span id="slim-weapon-name">HELIOS PLASMA</span><strong id="slim-ammo">240 CELLS</strong></div><div class="slim-armament"><span><kbd>F</kbd> <b id="slim-missiles">8</b> MISSILES</span><span><kbd>G</kbd> <b id="slim-rockets">24</b> ROCKETS</span></div><div id="slim-lock">LMB FIRE · RMB BEAM</div></section>
+    <div id="place"><span id="place-name">Lagos</span><small id="place-altitude"></small></div>
+    <section id="slim-match" class="slim-instrument"><span class="stat"><b id="slim-a">1/4</b><small id="slim-a-label">Position</small></span><span class="stat main"><strong id="slim-clock">00:00</strong><small id="slim-mode">Lagos</small></span><span class="stat"><b id="slim-b">1/3</b><small id="slim-b-label">Lap</small></span><span class="stat"><b id="slim-c">1/8</b><small id="slim-c-label">Gate</small></span></section>
+    <section id="slim-ship" class="slim-instrument"><div class="speed"><strong id="slim-speed">0</strong><small id="slim-flight-state">m/s</small></div><div class="bars"><div><span>Hull</span><u><i id="slim-hull"></i></u><b id="slim-hull-text">100</b></div><div><span>Shield</span><u><i id="slim-shield"></i></u><b id="slim-shield-text">100</b></div><div><span>Boost</span><u><i id="slim-boost"></i></u><b id="slim-boost-text">100</b></div></div></section>
+    <section id="slim-weapons" class="slim-instrument"><div class="ammo"><strong id="slim-ammo">240</strong><small id="slim-ammo-label">cells</small></div><div class="stores"><span title="Guided missiles"><kbd>F</kbd><b id="slim-missiles">8</b></span><span title="Rockets"><kbd>G</kbd><b id="slim-rockets">24</b></span></div><div id="slim-weapon-name">HELIOS PLASMA</div><div id="slim-lock">Click to fire</div></section>
+    <div id="key-hints"><span class="hint extra"><kbd>Shift</kbd>Boost</span><span class="hint extra"><kbd>Q</kbd>Chaff</span><div id="emp-status" class="hint"><kbd>E</kbd><span>Pulse</span><strong id="emp-countdown">READY</strong><div><i id="emp-meter"></i></div></div><button id="view-toggle" class="hint" title="Switch cockpit / external view (B)"><kbd>B</kbd>Cockpit</button><span class="hint extra"><kbd>Esc</kbd>Menu</span></div>
     <div id="race-hud"><div class="race-hud-header"><span class="live-dot"></span><span id="race-track-name">LAGOS COAST</span><b>AIR RACE SERIES</b></div><div class="race-metrics"><div><span>POSITION</span><strong id="race-position">2<small> / 4</small></strong></div><div><span>LAP</span><strong id="race-lap">1<small> / 3</small></strong></div><div><span>CHECKPOINT</span><strong id="race-gate">01<small> / 08</small></strong></div><div class="race-timer-cell"><span>RACE TIME</span><strong id="race-time">00:00.000</strong></div></div></div>
     <div id="race-classification"><span>LIVE CLASSIFICATION</span><div id="race-standings"></div><div class="race-pb"><span>PERSONAL BEST</span><strong id="race-personal-best">SET YOUR FIRST TIME</strong><small id="race-penalties">CLEAN RUN</small></div></div>
     <div id="race-countdown"><span id="race-countdown-track">LAGOS COAST</span><strong id="race-countdown-number">3</strong><small id="race-countdown-caption">HOLD THE GRID · READY FOR GREEN</small></div>
     <div id="race-guidance"><i id="race-direction-arrow">➜</i><span id="race-guide-title">START / FINISH</span><strong id="race-guide-distance">165 M</strong></div>
-    <div id="race-missed" class="hidden">MISSED YOUR GATE? <kbd>R</kbd> RESET TO COURSE · +3 S</div>
+    <div id="race-missed" class="hidden">Missed the gate? <kbd>R</kbd> go back to it (+3 s)</div>
     <div id="race-coach"><span>A / D <b>TURN</b></span><span>W / S <b>CLIMB / DIVE</b></span><span>SHIFT <b>BOOST</b></span><button id="race-reset-btn"><kbd>R</kbd> RESET · +3 S</button></div>
     <div id="lock-readout"><div><span id="lock-state">AUTO SEEKER · SCANNING</span><kbd>C</kbd></div><div class="lock-meter"><i id="lock-progress"></i></div><small id="lock-detail">POINT NOSE AT ENEMY · C CYCLES</small></div>
     <div id="ordnance-bar"><button id="missile-key" title="Launch guided missile (F)"><kbd>F</kbd><span>GUIDED <b id="missile-count">08</b></span></button><button id="rocket-key" title="Fire unguided rocket (G)"><kbd>G</kbd><span>ROCKET <b id="rocket-count">24</b></span></button><button id="weapon-cycle" title="Cycle primary weapon (X)"><kbd>X</kbd><span>SWAP GUN</span></button></div>
@@ -52,7 +54,6 @@
     <div id="crosshair"><span class="crosshair-ring"></span><span class="crosshair-dot"></span><i></i><b></b><div id="target-distance"></div></div>
     <div id="beam-hud"><div><span id="beam-label">RMB · HOLD TO CHARGE BEAM</span><b id="beam-value">READY</b></div><div class="beam-meter"><i id="beam-fill"></i></div></div>
     <div id="hitmarker">×</div>
-    <button id="view-toggle" title="Switch cockpit / external view (B)">B · COCKPIT</button><div id="emp-status"><span>E · EMP</span><strong id="emp-countdown">READY</strong><div><i id="emp-meter"></i></div></div>
     <div id="flight-hint"><i data-lucide="mouse"></i><span>Point mouse to fly · centre to level</span><em>·</em> <span>Left-click fire · Hold right-click beam</span></div>
     <div id="notification"><span id="notification-tag">MISSION CONTROL</span><div id="notification-text"></div></div>
     <div id="boss-hud" class="hidden"><div><span>CAPITAL-CLASS DREADNOUGHT</span><strong>THE REVENANT</strong><span id="boss-percent">100%</span></div><div class="boss-bar"><i id="boss-fill"></i></div></div>
@@ -67,11 +68,11 @@
     </div>
     <div id="map-backdrop" class="hidden" aria-label="Close tactical map"></div>
     <section id="tactical-map" class="radar panel" aria-label="Enemy radar">
-      <div class="radar-head"><span>ENEMY RADAR</span><button id="map-toggle" aria-label="Expand tactical map" aria-expanded="false" title="Expand tactical map (Tab)">⤢</button></div>
+      <div class="radar-head"><span>ENEMY RADAR</span><button id="map-toggle" aria-label="Expand tactical map" aria-expanded="false" title="Open the map (Tab)"><kbd>Tab</kbd>Map</button></div>
       <div class="map-meta"><span id="map-contact-count">0 HOSTILES</span><span id="map-range">650 M</span></div>
-      <canvas id="radar-canvas" width="660" height="660" aria-label="Heading-up radar: enemies are orange, ammo is green, and you are at the center"></canvas>
+      <canvas id="radar-canvas" width="660" height="660" aria-label="Map around your jet: enemies are red, supplies and gates are yellow, you are at the centre"></canvas>
       <div class="map-zoom"><button id="map-zoom-in" aria-label="Zoom map in">+</button><span>ZOOM</span><button id="map-zoom-out" aria-label="Zoom map out">−</button></div>
-      <div class="map-tools"><button id="map-orientation" title="Map orientation (N)">HEADING UP</button><button id="map-clear-nav">CLEAR NAV</button></div><p id="map-route"></p>
+      <div class="map-tools"><button id="map-orientation" title="Map orientation (N)">Heading up</button><button id="map-clear-nav">Clear mark</button></div><p id="map-route"></p><p class="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
       <div class="map-legend"><span><i class="enemy-key"></i> ENEMY</span><span><i class="ammo-key"></i> AMMO</span><span><i class="you-key"></i> YOU</span></div>
       <div id="map-nearest">NO HOSTILE CONTACTS</div><span id="map-pause-note">TAB · EXPAND</span>
     </section>
@@ -81,43 +82,40 @@
   <aside id="threat-warning" class="hidden" aria-live="polite"><b id="threat-warning-title"></b><span id="threat-warning-detail"></span></aside>
   <section id="hangar" aria-label="Welcome and flight configuration">
     <div class="hangar-copy">
-      <div class="hangar-eyebrow"><span class="live-dot"></span> WELCOME, PILOT <span>/</span> <b id="hangar-location">EARTH / LAGOS, NIGERIA</b></div>
-      <h1 id="hangar-heading">THE CITY.<br>YOUR SKY.</h1>
-      <p id="hangar-description">From the lagoon to the Atlantic. Choose your fighter, arm your cannons, and take back the skies.</p>
-      <div class="hangar-mission"><span id="hangar-mission-kind">AIR RACE SERIES / CIRCUIT 01</span><strong id="hangar-mission-title">Three laps. One clean line.</strong><p id="hangar-mission-copy">8 checkpoint gates. 3 rival pilots.<br>Automatic cruise. Boost when it counts.</p></div>
-      <button class="primary-button" id="launch-btn"><span id="launch-label">DEPLOY TO LAGOS</span><i data-lucide="arrow-up-right"></i></button>
-      <button id="multiplayer-btn" class="secondary-button multiplayer-button">MULTIPLAYER <span>PvP RACING / CO-OP SPACE ↗</span></button>
-      <div class="hangar-control-note"><span id="hangar-flight-note">A / D <b>TURN LEFT / RIGHT</b></span><span>W / S <b>CLIMB / DIVE</b></span><span>LEFT CLICK <b>FIRE</b></span><span>HOLD RIGHT CLICK <b>CHARGE BEAM</b></span></div>
-      <div id="hangar-world-note">A stylized, Lagos-inspired city. Not a street-accurate map.</div>
+      <div class="hangar-eyebrow"><span class="live-dot"></span><b id="hangar-location">Lagos, Nigeria</b></div>
+      <h1 id="hangar-heading">Chase the horizon.</h1>
+      <p id="hangar-description"></p>
+      <button class="primary-button" id="launch-btn"><span id="launch-label">Race Lagos</span><i data-lucide="arrow-up-right"></i></button>
+      <button id="multiplayer-btn" class="secondary-button multiplayer-button">Play with friends <span>Race or co-op</span></button>
+      <div class="hangar-control-note" id="hangar-control-note"></div>
     </div>
     <aside class="hangar-config" aria-label="Loadout selection">
-      <div class="hangar-config-title"><div><span>PRE-FLIGHT</span><h2>Make it yours.</h2></div><button id="hangar-reset" title="Reset flight configuration">RESET ↻</button></div>
-      <div class="activity-options"><button data-activity="race" class="selected"><span>▦</span> AIR RACE</button><button data-activity="combat"><span>⌖</span> COMBAT</button><button data-activity="endless"><span>∞</span> ENDLESS SPACE</button></div>
-      <div id="hangar-controls-caption">BOOST / PRECISION / CLEAN LAPS</div>
-      <div class="config-label"><b>01</b> WORLD / CIRCUIT</div>
-      <div class="world-options"><button data-world="lagos" class="selected"><svg viewBox="0 0 130 45"><path d="M0 41h130M8 40V24h12v16m8 0V12h15v28m8 0V5h15v35m8 0V17h18v23m8 0V9h12v31M0 32q25-13 50 0t80 0"/></svg><strong>LAGOS</strong><small>EARTH · COASTAL CITY</small></button><button data-world="space"><svg viewBox="0 0 130 45"><circle cx="66" cy="22" r="15"/><ellipse cx="66" cy="22" rx="35" ry="6" transform="rotate(-18 66 22)"/><path d="m18 11 3 3m-3 0 3-3m86 23 3 3m-3 0 3-3"/></svg><strong>SHATTERED BELT</strong><small>SPACE · ASTEROID FIELD</small></button></div>
-      <div class="config-label"><b>02</b> CHOOSE YOUR FIGHTER</div>
-      <div class="choice-grid"><button data-fighter="wraith" class="selected"><span>△</span><strong>WRAITH</strong><small>BALANCED</small></button><button data-fighter="kestrel"><span>⋀</span><strong>KESTREL</strong><small>AGILE</small></button><button data-fighter="bastion"><span>◈</span><strong>BASTION</strong><small>ARMORED</small></button></div>
-      <div class="hangar-plane-stats"><span>HULL <b id="hangar-hull">100</b></span><span>SHIELD <b id="hangar-shield">100</b></span><span>CRUISE <b id="hangar-speed">55</b> M/S</span></div>
+      <div class="hangar-config-title"><h2>Set up your flight</h2><button id="hangar-reset" title="Reset flight configuration">Reset</button></div>
+      <div class="activity-options"><button data-activity="race" class="selected">Air race</button><button data-activity="combat">Combat</button><button data-activity="endless">Endless space</button></div>
+      <div class="config-label">Where</div>
+      <div class="world-options"><button data-world="lagos" class="selected"><span class="world-art"></span><strong>Lagos</strong><small>The real city</small></button><button data-world="space"><span class="world-art"></span><strong>Shattered Belt</strong><small>Asteroid field</small></button></div>
+      <div class="config-label">Jet</div>
+      <div class="choice-grid"><button data-fighter="wraith" class="selected"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3l3 11 2 5 12 9v4l-12-2-1 5 5 4v2l-7-1-2 1-2-1-7 1v-2l5-4-1-5-12 2v-4l12-9 2-5z"/></svg><strong>Wraith</strong><small>Balanced</small></button><button data-fighter="kestrel"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 2l2 13 2 7 9 11v3l-9-3-1 4 4 3v2l-6-1-1 1-1-1-6 1v-2l4-3-1-4-9 3v-3l9-11 2-7z"/></svg><strong>Kestrel</strong><small>Fast</small></button><button data-fighter="bastion"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4l4 9 3 5 13 7v6l-13-1-1 5 6 3v3l-9-1-3 1-3-1-9 1v-3l6-3-1-5-13 1v-6l13-7 3-5z"/></svg><strong>Bastion</strong><small>Armoured</small></button></div>
+      <div class="hangar-plane-stats"><span><b id="hangar-hull">100</b>hull</span><span><b id="hangar-shield">100</b>shield</span><span><b id="hangar-speed">55</b>m/s cruise</span></div>
       <p id="hangar-fighter-detail" class="config-detail"></p>
       <div id="hangar-combat-loadout">
-      <div class="config-label"><b>03</b> PRIMARY WEAPON <span>+ CHARGED BEAM</span></div>
-      <div class="choice-grid weapon-choices"><button data-weapon="plasma" class="selected"><strong>HELIOS</strong><small>HEAVY PLASMA</small></button><button data-weapon="rail"><strong>TWIN RAIL</strong><small>RAPID FIRE</small></button><button data-weapon="scatter"><strong>TEMPEST</strong><small>SCATTER BURST</small></button><button data-weapon="vulcan"><strong>VULCAN</strong><small>30 MM CANNON</small></button><button data-weapon="lance"><strong>LANCE</strong><small>HEAVY RAILGUN</small></button></div>
+      <div class="config-label">Main gun</div>
+      <div class="choice-grid weapon-choices"><button data-weapon="plasma" class="selected"><strong>Helios</strong><small>Heavy plasma</small></button><button data-weapon="rail"><strong>Twin rail</strong><small>Rapid fire</small></button><button data-weapon="scatter"><strong>Tempest</strong><small>Scatter</small></button><button data-weapon="vulcan"><strong>Vulcan</strong><small>30 mm cannon</small></button><button data-weapon="lance"><strong>Lance</strong><small>Heavy railgun</small></button></div>
       <p id="hangar-weapon-detail" class="config-detail"></p>
       </div>
-      <div id="hangar-race-rules"><div class="config-label"><b>03</b> RACE FORMAT</div><div class="race-format-stats"><span><b>03</b>LAPS</span><span><b>08</b>GATES</span><span><b>03</b>RIVALS</span></div><p>Fight for the racing line. Cross gold gates in order. Wrecked jets respawn and keep their progress.</p><span class="race-rule-note">ARMED RIVALS · HULL DAMAGE · 4 SECOND RESPAWN</span></div>
-      <div class="config-label"><b>04</b> DIFFICULTY</div>
-      <div class="difficulty-options"><button data-difficulty="cadet" class="selected">CADET</button><button data-difficulty="ace">ACE</button><button data-difficulty="veteran">VETERAN</button></div>
+      <div id="hangar-race-rules"><div class="config-label">Race rules</div><p>Three laps, eight gates in order, three armed rivals. If you are shot down you come back after 4 seconds and keep your progress.</p></div>
+      <div class="config-label">Difficulty</div>
+      <div class="difficulty-options"><button data-difficulty="cadet" class="selected">Cadet</button><button data-difficulty="ace">Ace</button><button data-difficulty="veteran">Veteran</button></div>
       <p id="hangar-difficulty-detail" class="config-detail"></p>
-      <div class="hangar-included combat-only-hangar"><span>ALWAYS EQUIPPED</span>8 GUIDED MISSILES · 24 ROCKETS · PLASMA BEAM</div>
-      <div class="flight-control-options" aria-label="Flight control style"><button data-controls="pointer">POINT TO FLY · EASY</button><button data-controls="banked">BANKED · ADVANCED</button><button data-controls="arcade">KEYBOARD ARCADE</button><button data-controls="mouse">LEGACY MOUSE</button></div>
-      <div class="hangar-settings"><label for="sensitivity">TURN RESPONSE <span id="sensitivity-value">1.0×</span></label><input id="sensitivity" type="range" min="0.6" max="1.4" step="0.1" value="1"/><label for="volume">COMBAT AUDIO <span>STEREO</span></label><input id="volume" type="range" min="0" max="100" value="80"/></div>
-      <div class="render-settings"><label for="render-quality">RENDER QUALITY</label><select id="render-quality"><option value="performance">PERFORMANCE · lighter rendering</option><option value="balanced" selected>BALANCED · sun shadows / detailed surfaces</option><option value="cinematic">CINEMATIC · HDR bloom / finer shadows</option></select><label class="invert-setting"><input id="invert-pitch" type="checkbox"> INVERT VERTICAL MOUSE</label><p>Z · precision steering &nbsp; V · look behind<br>Quality falls back automatically if rendering is too slow.</p></div>
+      <div class="config-label">Steering</div>
+      <div class="flight-control-options" aria-label="Flight control style"><button data-controls="pointer">Point to fly (easy)</button><button data-controls="banked">Banked (advanced)</button><button data-controls="arcade">Keyboard</button><button data-controls="mouse">Classic mouse</button></div>
+      <div class="hangar-settings"><label for="sensitivity">Turn speed <span id="sensitivity-value">1.0×</span></label><input id="sensitivity" type="range" min="0.6" max="1.4" step="0.1" value="1"/><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="80"/></div>
+      <div class="render-settings"><label for="render-quality">Graphics</label><select id="render-quality"><option value="performance">Fast: lighter rendering</option><option value="balanced" selected>Balanced: sun shadows, detailed surfaces</option><option value="cinematic">Cinematic: glow, finer shadows</option></select><label class="invert-setting"><input id="invert-pitch" type="checkbox"> Invert vertical mouse</label><p>Graphics drop automatically if the game runs slowly.</p></div>
     </aside>
-    <div class="hangar-foot"><span>DEADLIGHT / WORLD OPERATIONS</span><span>PROCEDURAL WORLDS · NO DOWNLOADS REQUIRED</span></div>
+    <div class="hangar-foot">Lagos built from map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Building heights are estimated where the map has none.<br>Ground: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2016 by EOX</a> (contains modified Copernicus Sentinel data 2016). Sky: Poly Haven.</div>
   </section>
   <div id="overlay" class="hidden"><div class="modal" id="modal"></div></div>
-  <div id="loading"><div class="loading-mark">△</div><span>DEADLIGHT</span><p>INITIALIZING FLIGHT SYSTEMS</p><div><i></i></div></div>
+  <div id="loading"><div class="loading-mark">△</div><span>Deadlight</span><p>Loading Lagos</p><div><i></i></div></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

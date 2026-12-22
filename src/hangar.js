@@ -4,11 +4,11 @@ export const AIRCRAFT={
  bastion:{name:'BASTION–03',role:'Heavy stealth strike fighter',hull:160,shield:130,speed:45,turn:.78,color:0xc1b497,scale:[1.15,1.12,1.03],description:'Reinforced armor and larger shields. Heavier handling, built to survive.'}
 };
 export const WEAPONS={
- plasma:{name:'HELIOS PLASMA',detail:'Heavy energy bolts · 270 direct-hit damage · 34 m splash',cadence:.55,cost:4},
- rail:{name:'TWIN RAIL CANNON',detail:'Rapid twin shots · 28 damage per volley · low cell cost',cadence:.095,cost:1},
- vulcan:{name:'VULCAN 30 MM',detail:'Fast kinetic rounds · 20 damage · 1 ammo · 1,050 m/s',cadence:.075,cost:1},
- lance:{name:'LANCE RAILGUN',detail:'Long-range penetrator · 320 damage · 6 ammo · 0.9 s cycle',cadence:.9,cost:6},
- scatter:{name:'TEMPEST SCATTER',detail:'Five-projectile spread · 140 close-range damage · wide coverage',cadence:.3,cost:3}
+ plasma:{name:'HELIOS PLASMA',detail:'Heavy bolts: 270 damage, 34 m blast',cadence:.55,cost:4},
+ rail:{name:'TWIN RAIL CANNON',detail:'Rapid twin shots: 28 damage, cheap to fire',cadence:.095,cost:1},
+ vulcan:{name:'VULCAN 30 MM',detail:'Very fast rounds: 20 damage each',cadence:.075,cost:1},
+ lance:{name:'LANCE RAILGUN',detail:'Long range: 320 damage, slow to reload',cadence:.9,cost:6},
+ scatter:{name:'TEMPEST SCATTER',detail:'Five-way spread: 140 damage up close',cadence:.3,cost:3}
 };
 export const DIFFICULTIES={cadet:{name:'Cadet',damage:.6,fireRate:.85,description:'Forgiving incoming damage. Recommended for learning the city.'},ace:{name:'Ace',damage:1,fireRate:1,description:'The original combat balance. Stay alert and use cover.'},veteran:{name:'Veteran',damage:1.4,fireRate:1.25,description:'Harder hits and more frequent enemy fire. Fly carefully.'}};
 export const DEFAULT_PROFILE={activity:'race',world:'lagos',fighter:'wraith',weapon:'plasma',difficulty:'cadet',controls:'pointer',flightVersion:3,sensitivity:1,volume:.8,quality:'balanced',invertY:false};
@@ -27,15 +27,13 @@ export function bindHangar(profile,onChange){
   document.getElementById('hangar-hull').textContent=plane.hull;document.getElementById('hangar-shield').textContent=plane.shield;document.getElementById('hangar-speed').textContent=racing?({wraith:106,kestrel:116,bastion:100})[profile.fighter]:plane.speed;
   document.getElementById('sensitivity').value=profile.sensitivity;document.getElementById('sensitivity-value').textContent=profile.sensitivity.toFixed(1)+'×';document.getElementById('volume').value=Math.round(profile.volume*100);
   const city=profile.world==='lagos';
-  document.getElementById('hangar-heading').innerHTML=city?'THE CITY.<br>YOUR SKY.':'BEYOND THE<br>LAST SIGNAL.';
-  document.getElementById('hangar-location').textContent=city?'EARTH / LAGOS, NIGERIA':'OUTER RIM / SECTOR 07';
-  document.getElementById('hangar-description').textContent=city?'From the lagoon to the Atlantic. Choose your fighter, arm your cannons, and take back the skies.':'Return to the Shattered Belt. Navigate the asteroid field, break the fighter screen, and face the Revenant.';
-  document.getElementById('launch-label').textContent=city?'DEPLOY TO LAGOS':'ENTER THE SHATTERED BELT';
-  document.getElementById('hangar-world-note').textContent=city?'Lagos-inspired coast + fictional outer highlands / forest / airfield. Not real geography.':'The original deep-space combat arena. Full free-flight access.';
-  if(racing){document.getElementById('hangar-heading').innerHTML=city?'CHASE THE<br>HORIZON.':'RACE THE<br>BELT.';document.getElementById('hangar-description').textContent=city?'The city is your circuit. Fly the lagoon, skim the skyline, and race three rivals to the checkered flag.':'Take the racing line through the asteroid fringe. Three laps around the planet-side orbital circuit.';document.getElementById('launch-label').textContent=city?'RACE LAGOS COAST':'RACE THE SHATTERED BELT';}
-  document.getElementById('hangar-mission-kind').textContent=racing?'AIR RACE SERIES / CIRCUIT 01':'OPERATION 01';document.getElementById('hangar-mission-title').textContent=racing?'Three laps. One clean line.':'Secure the airspace.';document.getElementById('hangar-mission-copy').innerHTML=racing?'8 checkpoint gates. 3 rival pilots.<br>Automatic cruise. Boost when it counts.':'3 fighter waves. One capital-class boss.<br>Open-world flight. Your rules of engagement.';
-  if(profile.activity==='endless'){document.getElementById('hangar-heading').innerHTML='NO EDGE.<br>NO END.';document.getElementById('hangar-description').textContent='Free-roam the advanced Shattered Belt. Shatter asteroids, intercept hostiles, gather supplies and keep flying. No final wave.';document.getElementById('launch-label').textContent='LAUNCH ENDLESS SPACE';document.getElementById('hangar-mission-kind').textContent='ENDLESS SPACE / FREE FLIGHT';document.getElementById('hangar-mission-title').textContent='A universe to survive.';document.getElementById('hangar-mission-copy').innerHTML='Destructible asteroids. Recurring enemies.<br>Repair, respawn and continue without a finish line.';}
-  if(racing){document.getElementById('hangar-mission-title').textContent='Race. Fight. Respawn.';document.getElementById('hangar-mission-copy').innerHTML='3 laps. Armed rivals. Persistent hull damage.<br>Destroyed racers respawn before their next gate.';}
+  const activity=profile.activity,text=(id,value)=>document.getElementById(id).textContent=value;
+  text('hangar-location',city?'Lagos, Nigeria':'The Shattered Belt');
+  text('hangar-heading',activity==='endless'?'No edge, no end.':racing?(city?'Chase the horizon.':'Race the belt.'):city?'Take back the sky.':'Beyond the last signal.');
+  text('hangar-description',activity==='endless'?'Fly free through the asteroid field. Shatter rocks, fight what finds you, and stay in the air as long as you can.':
+   racing?(city?'Three laps of the real Lagos harbour: past Apapa port, along the Marina towers, and home over Victoria Island.':'Three laps through the edge of the asteroid field, against three armed rivals.'):
+   city?'Three waves of fighters and one capital ship, over the real streets of Lagos Island, Ikoyi and Victoria Island.':'Break three waves of fighters in the asteroid field, then face the Revenant.');
+  text('launch-label',activity==='endless'?'Launch':racing?(city?'Race Lagos':'Race the belt'):city?'Fly over Lagos':'Enter the belt');
   document.querySelector('[data-world=lagos]').disabled=profile.activity==='endless';
   document.getElementById('render-quality').value=profile.quality||'balanced';document.getElementById('invert-pitch').checked=!!profile.invertY;
   saveProfile(profile);onChange();

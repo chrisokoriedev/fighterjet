@@ -76,7 +76,7 @@ export class LagosWorld {
   ctx.save();ctx.fillStyle='#1b5a75';ctx.fillRect(-20,-20,300,300);ctx.imageSmoothingQuality='high';
   ctx.transform((a.x-o.x)*k,(a.y-o.y)*k,(b.x-o.x)*k,(b.y-o.y)*k,o.x-((a.x-o.x)+(b.x-o.x))*h/1000,o.y-((a.y-o.y)+(b.y-o.y))*h/1000);ctx.drawImage(this.map,0,0);ctx.restore();
   if(!expanded)return;ctx.save();ctx.textAlign='center';ctx.lineJoin='round';const placed=[];
-  const label=(text,center,size,fill,stroke,italic='')=>{const p=project(new THREE.Vector3(center[0],0,center[1])),w=text.length*size*.62;if(p.x<16+w/2||p.x>204-w/2||p.y<18||p.y>202||placed.some(q=>Math.abs(q.x-p.x)<(q.w+w)/2+2&&Math.abs(q.y-p.y)<size+2.5))return;placed.push({x:p.x,y:p.y,w});ctx.font=`${italic}700 ${size}px Inter,Arial,sans-serif`;ctx.lineWidth=1.5;ctx.strokeStyle=stroke;ctx.strokeText(text,p.x,p.y);ctx.fillStyle=fill;ctx.fillText(text,p.x,p.y);};
+  const label=(text,center,size,fill,stroke,italic='')=>{const p=project(new THREE.Vector3(center[0],0,center[1])),w=text.length*size*.62;if(p.x<4+w/2||p.x>216-w/2||p.y<8||p.y>214||placed.some(q=>Math.abs(q.x-p.x)<(q.w+w)/2+2&&Math.abs(q.y-p.y)<size+2.5))return;placed.push({x:p.x,y:p.y,w});ctx.font=`${italic}700 ${size}px Space,Arial,sans-serif`;ctx.lineWidth=1.5;ctx.strokeStyle=stroke;ctx.strokeText(text,p.x,p.y);ctx.fillStyle=fill;ctx.fillText(text,p.x,p.y);};
   for(const d of DISTRICTS)label(d.name,d.center,4.6,'#2b2a22','#fff8e6dd');for(const d of WATERS)label(d.name,d.center,4.4,'#dff6ff','#124a63aa','italic ');for(const d of BRIDGES)label(d.name,d.center,3.7,'#7a3f12','#fff3d6dd');ctx.restore();
  }
 }
