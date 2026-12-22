@@ -43,7 +43,7 @@ export function makeStealthFighter({hull,trim,dark,jet,engine,glowMap}){
   // Twin hot-section exhausts and nozzle petals.
   add(new THREE.CylinderGeometry(.76,.96,3.6,16,1,true),hotMetal,s*1.18,-.08,6.7,Math.PI/2);
   add(new THREE.CylinderGeometry(.65,.68,.6,16,1,true),black,s*1.18,-.08,8.5,Math.PI/2);
-  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;box(.35,.07,1.1,k%2?hotMetal:metal,s*1.18+Math.cos(a)*.78,-.08+Math.sin(a)*.78,8.05,0,0,a);}
+  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;box(.35,.07,1.1,k%2?hotMetal:metal,s*1.18+Math.cos(a)*.78,-.08+Math.sin(a)*.78,8.05,0,0,a+Math.PI/2);}
   const core=add(new THREE.CircleGeometry(.57,20),engine,s*1.18,-.08,8.77);
   const flare=new THREE.Sprite(new THREE.SpriteMaterial({map:glowMap,color:0xffc494,transparent:true,opacity:.46,blending:THREE.AdditiveBlending,depthWrite:false}));flare.position.set(s*1.18,-.08,8.9);flare.scale.setScalar(2.2);g.add(flare);
   const plume=add(new THREE.ConeGeometry(.46,4.2,12),jet,s*1.18,-.08,10.4,Math.PI/2);plume.userData.ownedGeometry=true;

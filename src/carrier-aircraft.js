@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Kit } from './carrier-kit.js';
 import { makeStealthFighter } from './stealth-fighter.js';
-const GREY=0x7d878c,LIGHT=0xc3c8c8,BLACK=0x15191b,WHITE=0xe4e6e2;
+const LIGHT=0xa3abae,BLACK=0x15191b,WHITE=0xe4e6e2;
 const wheel=(k,x,y,z,r=.36,w=.26)=>k.tube(r,r,w,x,y,z,BLACK,12,0,Math.PI/2);
 // The player's own jet, merged into one mesh with landing gear down, for the rest of the squadron on deck.
 export function parkedJet(){
@@ -19,7 +19,7 @@ export function radarPlane(){
   k.box(.32,2.4,8,s*4.3,3.4,3.4,LIGHT,0,0,s*.12);k.beam([s*3.4,3,-.6],[s*3.4,.6,-.3],.14,WHITE);wheel(k,s*3.15,.5,-.3,.5,.3);wheel(k,s*3.65,.5,-.3,.5,.3);
   k.box(.14,2.3,1.5,s*3.3,4.1,8.2,LIGHT);k.box(.14,1.8,1.5,s*1.2,4,8.2,LIGHT);}
  k.box(6.8,.16,1.6,0,3.5,8.1,LIGHT);k.beam([0,2,-6.6],[0,.4,-6.7],.1,WHITE);wheel(k,-.2,.35,-6.7,.35,.2);wheel(k,.2,.35,-6.7,.35,.2);
- for(const [x,z] of [[-.7,-.4],[.7,-.4],[0,1.6]])k.beam([x*1.2,3.8,z],[x*.4,5.5,z*.5+.3],.1,LIGHT);k.tube(3.65,3.65,.32,0,5.75,.6,0xd6d9d6,36).tube(2.3,3.65,.22,0,6.02,.6,0xd6d9d6,36).tube(3.65,2.3,.22,0,5.48,.6,0xd6d9d6,36);return k.merged();
+ for(const [x,z] of [[-.7,-.4],[.7,-.4],[0,1.6]])k.beam([x*1.2,3.8,z],[x*.4,5.5,z*.5+.3],.1,LIGHT);k.tube(3.65,3.65,.32,0,5.75,.6,0xbcc2c2,36).tube(2.3,3.65,.22,0,6.02,.6,0xbcc2c2,36).tube(3.65,2.3,.22,0,5.48,.6,0xbcc2c2,36);return k.merged();
 }
 export function helicopter(){
  const k=new Kit(),c=0x747f83;k.loft([[-5.4,.1,.1,.1,1.7],[-4.9,.75,.55,.6,1.75],[-3.6,1.12,1.15,.85,1.85],[-1.5,1.18,1.35,.9,1.85],[1.4,1.15,1.35,.85,1.9],[3.2,.6,.85,.35,2.3],[8.2,.26,.3,.25,2.75]],c);

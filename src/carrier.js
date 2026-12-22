@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import plan from '../data/carrier.json';
+import plan from '../data/carrier.json' with {type:'json'};
 import { Kit } from './carrier-kit.js';
 import { CATAPULTS, DECK_UV, LANDING, LIFTS, WIRES, numberTexture, paintDeck } from './carrier-deck.js';
 import { helicopter, parkedJet, radarPlane, tractor } from './carrier-aircraft.js';
@@ -39,7 +39,7 @@ function deckGeometry(outline){
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i);p.setXYZ(i,x,DECK,z);n.setXYZ(i,0,1,0);uv.setXY(i,...DECK_UV(x,z));}return g;
 }
 function structure(k,outline){
- const n=outline.length;for(let i=0;i<n;i++){const a=outline[i],b=outline[(i+1)%n],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([a[0],DECK,a[1],b[0],DECK,b[1],a[0],18.1,a[1],a[0],18.1,a[1],b[0],DECK,b[1],b[0],18.1,b[1]],3));k.add(g,0x7f898d);}
+ const n=outline.length;for(let i=0;i<n;i++){const a=outline[i],b=outline[(i+1)%n],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([a[0],DECK,a[1],a[0],18.1,a[1],b[0],DECK,b[1],b[0],DECK,b[1],a[0],18.1,a[1],b[0],18.1,b[1]],3));k.add(g,0x7f898d);}
  const under=new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x,z])=>new THREE.Vector2(x,z))));under.rotateX(Math.PI/2);under.translate(0,18.1,0);k.add(under,0x5f686c);
  for(const [s,a,b] of [[-1,-72,75],[-1,99,157],[1,-104,-63],[1,-39,-14],[1,10,72],[1,96,157]])sponson(k,s,a,b);
  // Catwalks just below deck level, with rails, life-raft canisters and whip aerials.
