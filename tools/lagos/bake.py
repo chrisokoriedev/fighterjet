@@ -7,6 +7,7 @@ from PIL import Image,ImageDraw,ImageFilter
 Image.MAX_IMAGE_PIXELS=None
 LAT0,LON0=6.4440,3.4130
 NEAR,FAR,SIZE=6500,20000,4096
+CORE=(-400,900,3700)  # centre x, z and half size of the detailed flying area
 RAD=math.pi/180;KX=RAD*6378137*math.cos(LAT0*RAD);KZ=-RAD*6357624
 P=lambda p:((p['lon']-LON0)*KX,(p['lat']-LAT0)*KZ)
 RAW,OUT='data/raw/','public/lagos/'
@@ -49,8 +50,8 @@ print('elements',len(elements),'footprints',len(footprints),'ways',len(ways),'ar
 # ---------------------------------------------------------------- land / water
 coast=sorted((p for _,t,p,_ in areas if t.get('natural')=='coastline'),key=lambda p:p[0][0])
 sea=[q for p in coast for q in p]+[(60000,90000),(-60000,90000)]
-def land_mask(half,size):
-    k=size/(2*half);s=lambda pts:[((x+half)*k,(z+half)*k) for x,z in pts]
+def land_mask(half,size,cx=0,cz=0):
+    k=size/(2*half);s=lambda pts:[((x-cx+half)*k,(z-cz+half)*k) for x,z in pts]
     im=Image.new('L',(size,size),255);d=ImageDraw.Draw(im);d.polygon(s(sea),fill=0)
     water=[a for a in areas if a[1].get('natural')=='water' and a[1].get('water') not in ('wastewater','basin','reservoir')]
     for _,_,ring,inner in sorted(water,key=lambda a:-len(a[2])):
@@ -134,48 +135,57 @@ def art(path,half,size):
     grey=out.mean(-1,keepdims=True);out=grey+(out-grey)*1.55;out=(out-level)*1.08+level*np.array([1.03,1.0,.93])
     return Image.fromarray(np.clip(out,0,255).astype(np.uint8)).resize((size,size),Image.BICUBIC)
 far=art(RAW+'s2-wide.jpg',FAR,2048);pack(far,farmask,1,1.1,OUT+'ground-far.webp',82)
-ground=art(RAW+'s2-near.jpg',NEAR,SIZE);K=SIZE/(2*NEAR);S=lambda pts:[((x+NEAR)*K,(z+NEAR)*K) for x,z in pts]
-def paint(color,opacity,test,soft=1.2):
-    global ground
-    m=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(m);n=0
-    for _,t,ring,inner in areas:
-        if test(t) and len(ring)>3 and math.dist(ring[0],ring[-1])<1:
-            d.polygon(S(ring),fill=int(opacity*255));n+=1
-            for hole in inner:d.polygon(S(hole),fill=0)
-    ground=Image.composite(Image.new('RGB',(SIZE,SIZE),color),ground,m.filter(ImageFilter.GaussianBlur(soft)));return m
-green=paint((92,112,62),.55,lambda t:t.get('leisure') in('park','garden','golf_course') or t.get('landuse') in('grass','recreation_ground','cemetery','forest') or t.get('natural')=='wood')
-paint((64,88,52),.6,lambda t:t.get('natural')=='wetland');paint((226,203,160),.75,lambda t:t.get('natural') in('beach','sand'));paint((74,128,58),.8,lambda t:t.get('leisure')=='pitch',.6)
-# East Eko Atlantic was still sea when the 2016 satellite image was taken: colour the reclaimed land as sand.
-g=np.asarray(ground,np.float32).copy();c0,r0=int((2000+NEAR)*K),int((2560+NEAR)*K);part=g[r0:,c0:];wetness=np.clip((part[...,2]-part[...,0]+28)/26,0,1)
-wetness=np.asarray(Image.fromarray((wetness*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)),np.float32)[...,None]/255
-part[:]=part*(1-wetness)+(np.array([214,192,148])+(part.mean(-1,keepdims=True)-90)*.25)*wetness
-hot=np.clip((g.min(-1,keepdims=True)*0+g[...,:1]-g[...,2:]-70)/60,0,1);g=g*(1-hot*.45)+(g.mean(-1,keepdims=True)*np.array([1.06,1.0,.86]))*hot*.45  # calm over-yellow sand
-# Satellite pixels at the shore are half water: replace them with the land colour just inland.
-inner=np.asarray(mask.filter(ImageFilter.GaussianBlur(5)),np.float32)/255;inner=np.clip((inner-.93)/.07,0,1)*land;small=SIZE//8
-def spread(v):return np.asarray(Image.fromarray(soft(v.reshape(small,8,small,8).mean((1,3)))).resize((SIZE,SIZE),Image.BICUBIC))
-def soft(v):
-    for r in (1,2):
-        for axis in(0,1):
-            c=np.cumsum(np.pad(v,[(r+1,r) if a==axis else (0,0) for a in(0,1)],'edge'),axis=axis,dtype=np.float64);k=2*r+1
-            v=(np.take(c,range(k,c.shape[axis]),axis)-np.take(c,range(0,c.shape[axis]-k),axis))/k
-    return v.astype(np.float32)
-weight=spread(inner);known=np.clip(weight*8,0,1)[...,None]
-fill=np.stack([spread(g[...,c]*inner)/np.maximum(weight,.02) for c in range(3)],-1);blend=(1-inner)[...,None]*known*land[...,None]
-g=g*(1-blend)+fill*blend
-ground=Image.fromarray(np.clip(g,0,255).astype(np.uint8))
-foot=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(foot)
-for b in buildings:d.polygon(S(b[2]),fill=255)
-shade=np.asarray(foot.filter(ImageFilter.GaussianBlur(2.6)),np.float32)/255  # soft contact shadow around each building
-g=np.asarray(ground,np.float32)*(1-.42*shade)[...,None];rng=np.random.default_rng(4);g*=rng.normal(1,.045,(SIZE,SIZE,1)).astype(np.float32)
-ground=Image.fromarray(np.clip(g,0,255).astype(np.uint8));G=np.asarray(ground,np.int16)
+NEAR_ART=art(RAW+'s2-near.jpg',NEAR,SIZE);K=SIZE/(2*NEAR);S=lambda pts:[((x+NEAR)*K,(z+NEAR)*K) for x,z in pts]
+def bake_ground(cx,cz,half,path,quality):
+    X0,Z0=cx-half,cz-half;K=SIZE/(2*half);S=lambda pts:[((x-X0)*K,(z-Z0)*K) for x,z in pts]
+    k=SIZE/(2*NEAR);box=[(X0+NEAR)*k,(Z0+NEAR)*k,(X0+NEAR+2*half)*k,(Z0+NEAR+2*half)*k];ground=NEAR_ART.resize((SIZE,SIZE),Image.BICUBIC,box=box)
+    mask=land_mask(half,SIZE,cx,cz);land=np.asarray(mask)>127
+    def paint(color,opacity,test,soft=1.2):
+        nonlocal ground
+        m=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(m);n=0
+        for _,t,ring,inner in areas:
+            if test(t) and len(ring)>3 and math.dist(ring[0],ring[-1])<1:
+                d.polygon(S(ring),fill=int(opacity*255));n+=1
+                for hole in inner:d.polygon(S(hole),fill=0)
+        ground=Image.composite(Image.new('RGB',(SIZE,SIZE),color),ground,m.filter(ImageFilter.GaussianBlur(soft*K/.315)));return m
+    green=paint((92,112,62),.55,lambda t:t.get('leisure') in('park','garden','golf_course') or t.get('landuse') in('grass','recreation_ground','cemetery','forest') or t.get('natural')=='wood')
+    paint((64,88,52),.6,lambda t:t.get('natural')=='wetland');paint((226,203,160),.75,lambda t:t.get('natural') in('beach','sand'));paint((74,128,58),.8,lambda t:t.get('leisure')=='pitch',.6)
+    # East Eko Atlantic was still sea when the 2016 satellite image was taken: colour the reclaimed land as sand.
+    g=np.asarray(ground,np.float32).copy();c0,r0=int((2000-X0)*K),int((2560-Z0)*K);part=g[r0:,c0:];wetness=np.clip((part[...,2]-part[...,0]+28)/26,0,1)
+    wetness=np.asarray(Image.fromarray((wetness*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3*K/.315)),np.float32)[...,None]/255
+    part[:]=part*(1-wetness)+(np.array([214,192,148])+(part.mean(-1,keepdims=True)-90)*.25)*wetness
+    hot=np.clip((g.min(-1,keepdims=True)*0+g[...,:1]-g[...,2:]-70)/60,0,1);g=g*(1-hot*.45)+(g.mean(-1,keepdims=True)*np.array([1.06,1.0,.86]))*hot*.45  # calm over-yellow sand
+    # Satellite pixels at the shore are half water: replace them with the land colour just inland.
+    inner=np.asarray(mask.filter(ImageFilter.GaussianBlur(5*K/.315)),np.float32)/255;inner=np.clip((inner-.93)/.07,0,1)*land;small=SIZE//8
+    def spread(v):return np.asarray(Image.fromarray(soft(v.reshape(small,8,small,8).mean((1,3)))).resize((SIZE,SIZE),Image.BICUBIC))
+    def soft(v):
+        for r in (1,2):
+            for axis in(0,1):
+                c=np.cumsum(np.pad(v,[(r+1,r) if a==axis else (0,0) for a in(0,1)],'edge'),axis=axis,dtype=np.float64);k=2*r+1
+                v=(np.take(c,range(k,c.shape[axis]),axis)-np.take(c,range(0,c.shape[axis]-k),axis))/k
+        return v.astype(np.float32)
+    weight=spread(inner);known=np.clip(weight*8,0,1)[...,None]
+    fill=np.stack([spread(g[...,c]*inner)/np.maximum(weight,.02) for c in range(3)],-1);blend=(1-inner)[...,None]*known*land[...,None]
+    g=g*(1-blend)+fill*blend
+    ground=Image.fromarray(np.clip(g,0,255).astype(np.uint8))
+    foot=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(foot)
+    for b in buildings:d.polygon(S(b[2]),fill=255)
+    shade=np.asarray(foot.filter(ImageFilter.GaussianBlur(2.6*K/.315)),np.float32)/255  # soft contact shadow around each building
+    g=np.asarray(ground,np.float32)*(1-.42*shade)[...,None];rng=np.random.default_rng(4);g*=rng.normal(1,.045,(SIZE,SIZE,1)).astype(np.float32)
+    ground=Image.fromarray(np.clip(g,0,255).astype(np.uint8));G=np.asarray(ground,np.int16)
 
-cast=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(cast)  # sun shadows: each footprint swept away from the sun
-for b in buildings:
-    reach=b[6]/SUN[2];steps=max(1,int(reach*K/1.6))
-    for k in range(steps+1):
-        q=reach*k/steps;d.polygon(S([(x-SUN[0]*q,z-SUN[1]*q) for x,z in b[2]]),fill=255)
-light=1-np.asarray(cast.filter(ImageFilter.GaussianBlur(.7)),np.float32)/255
-pack(ground,mask,light,.9,OUT+'ground.webp',80)
+    cast=Image.new('L',(SIZE,SIZE),0);d=ImageDraw.Draw(cast)  # sun shadows: each footprint swept away from the sun
+    for b in buildings:
+        reach=b[6]/SUN[2];steps=max(1,int(reach*K/1.6))
+        for k in range(steps+1):
+            q=reach*k/steps;d.polygon(S([(x-SUN[0]*q,z-SUN[1]*q) for x,z in b[2]]),fill=255)
+    light=1-np.asarray(cast.filter(ImageFilter.GaussianBlur(.7*K/.315)),np.float32)/255
+    pack(ground,mask,light,.9,path,quality)
+    return ground,G,foot,green
+
+
+ground,G,foot,green=bake_ground(0,0,NEAR,OUT+'ground.webp',74)
+bake_ground(*CORE,OUT+'ground-core.webp',84)
 
 # ---------------------------------------------------------------- roads and bridges
 CLASS={'motorway':(5,13),'trunk':(5,12),'primary':(4,11),'secondary':(3,9.5),'tertiary':(2,8),'motorway_link':(4,7.5),'trunk_link':(4,7),'primary_link':(3,7),'secondary_link':(3,6.5),'residential':(1,6),'unclassified':(1,6),'living_street':(1,5),'rail':(0,3)}
@@ -228,14 +238,47 @@ print('roads',len(roads),'bridge spans',sum(r[1]&1 for r in roads))
 blocked=(np.asarray(foot.filter(ImageFilter.MaxFilter(3)))>0)|(np.asarray(roadmask.filter(ImageFilter.MaxFilter(3)))>0)|~land
 park=np.asarray(green)>60;excess=G[...,1]*2-G[...,0]-G[...,2]
 excess=np.asarray(Image.fromarray(np.clip(excess+128,0,255).astype(np.uint8)).filter(ImageFilter.BoxBlur(3)),np.int16)-128
+CX,CZ,CH=CORE;in_core=lambda x,z:abs(x-CX)<CH and abs(z-CZ)<CH
+def free(x,z):c,r=int((x+NEAR)*K),int((z+NEAR)*K);return 0<=c<SIZE and 0<=r<SIZE and not blocked[r,c]
 trees=[];rng=np.random.default_rng(9)
-for x,z in rng.uniform(-NEAR+60,NEAR-60,(700000,2)):
-    if math.hypot(x,z)>6300:continue
-    c,r=int((x+NEAR)*K),int((z+NEAR)*K)
-    if blocked[r,c]:continue
-    chance=.22 if park[r,c] else np.clip((excess[r,c]-6)/48,0,.34)
-    if rng.random()<chance:trees.append((x,z,rng.random(),excess[r,c]))
-rng.shuffle(trees);trees=trees[:21000];print('trees',len(trees))
+def scatter(points,limit,scale):
+    found=[]
+    for x,z in points:
+        if not free(x,z):continue
+        c,r=int((x+NEAR)*K),int((z+NEAR)*K);chance=.30 if park[r,c] else np.clip((excess[r,c]-4)/40,0,.4)
+        if z>2700 and x>-1300:chance=min(chance,.05)   # Eko Atlantic is still mostly bare sand
+        if rng.random()<chance*scale:found.append((x,z,rng.random(),excess[r,c]))
+    rng.shuffle(found);return found[:limit]
+trees+=scatter(rng.uniform((CX-CH,CZ-CH),(CX+CH,CZ+CH),(700000,2)),23000,1)
+trees+=[t for t in scatter(rng.uniform(-NEAR+60,NEAR-60,(260000,2)),14000,1) if not in_core(t[0],t[1]) and math.hypot(t[0],t[1])<6300][:7000]
+for cls,flags,width,run,_ in roads:
+    if flags&17 or not 1<=cls<=4:continue
+    for a,b in zip(run,run[1:]):
+        l=math.dist(a[:2],b[:2])
+        for k in range(int(l/14)):
+            if rng.random()>.34:continue
+            t=(k+rng.random())/max(1,l/14);side=rng.choice((-1,1))*(width/2+2.6);x=a[0]+(b[0]-a[0])*t-(b[1]-a[1])/l*side;z=a[1]+(b[1]-a[1])*t+(b[0]-a[0])/l*side
+            if in_core(x,z) and free(x,z):trees.append((x,z,rng.random()*.8,0))
+trees=[(float(x),float(z),float(q),e) for x,z,q,e in trees][:40000];print('trees',len(trees))
+
+# ---------------------------------------------------------------- compound walls: most plots in Lagos are fenced. Placed by rule, not surveyed.
+taken=np.asarray(Image.fromarray(blocked.astype(np.uint8)*255)).copy()>0;fences=[]
+for i,t,r,A,cx,cz,h,kind in buildings:
+    if not in_core(cx,cz) or not 90<A<2600 or h>30 or rnd(i,11)>.8:continue
+    _,ox,oz,hw,hd,a=obb(r);gap=3.2+3.5*rnd(i,12);c_,s_=math.cos(a),math.sin(a);w,d_=hw+gap,hd+gap*1.25
+    q=[(ox+u*c_-v*s_,oz+u*s_+v*c_) for u,v in((-w,-d_),(w,-d_),(w,d_),(-w,d_))]
+    for p0,p1 in zip(q,q[1:]+q[:1]):
+        l=math.dist(p0,p1);m=max(2,int(l/1.6));pts=[(p0[0]+(p1[0]-p0[0])*k/m,p0[1]+(p1[1]-p0[1])*k/m) for k in range(m+1)];cells=[(int((z+NEAR)*K),int((x+NEAR)*K)) for x,z in pts]
+        ok=[0<=y<SIZE and 0<=x<SIZE and not taken[y,x] for y,x in cells];best=(0,0);start=None
+        for k,good in enumerate(ok+[False]):
+            if good and start is None:start=k
+            if not good and start is not None:
+                if k-1-start>best[1]-best[0]:best=(start,k-1)
+                start=None
+        if best[1]-best[0]<4:continue
+        fences+=[*pts[best[0]],*pts[best[1]]]
+        for y,x in cells[best[0]:best[1]+1]:taken[max(0,y-1):y+2,max(0,x-1):x+2]=True
+print('fences',len(fences)//4)
 
 # ---------------------------------------------------------------- illustrated map for the minimap and the big map
 M=2600;q=M*2/(2*NEAR);T=lambda pts:[((x+NEAR)*q,(z+NEAR)*q) for x,z in pts]
@@ -292,13 +335,13 @@ mast=[round(mx,1),round(mz,1),round(ang,4)]
 for side in(-1,1):solids.append([round(v,2) for v in (mx-math.sin(ang)*15*side,mz+math.cos(ang)*15*side,2.4,3.2,ang,92)])
 parks=sum(1 for _,t,r,_ in areas if t.get('leisure') in('park','garden'))
 print('boats',len(boats),boats,'mast',mast,'parks',parks)
-sections={'coords':np.array(coords,'<i2'),'treeCoords':np.array(tcoords,'<i2'),'height':np.array(bheight,'<u2'),'roadCount':np.array(rcount,'<u2'),'roadHeight':np.array(rheight,'u1'),'roadWidth':np.array(rwidth,'<u2'),'solids':np.array(solids,'<f4').ravel(),'count':np.array(bcount,'u1'),'kind':np.array(bkind,'u1'),'color':np.array(bcolor,'u1').ravel(),'roadClass':np.array(rclass,'u1'),'roadFlags':np.array(rflags,'u1'),'treeSize':np.array(tsize,'u1')}
+sections={'coords':np.array(coords,'<i2'),'treeCoords':np.array(tcoords,'<i2'),'height':np.array(bheight,'<u2'),'roadCount':np.array(rcount,'<u2'),'roadHeight':np.array(rheight,'u1'),'roadWidth':np.array(rwidth,'<u2'),'fences':np.array([quant(v) for v in fences],'<i2'),'solids':np.array(solids,'<f4').ravel(),'count':np.array(bcount,'u1'),'kind':np.array(bkind,'u1'),'color':np.array(bcolor,'u1').ravel(),'roadClass':np.array(rclass,'u1'),'roadFlags':np.array(rflags,'u1'),'treeSize':np.array(tsize,'u1')}
 TYPE={'<i2':'Int16','<u2':'Uint16','<f4':'Float32','|u1':'Uint8'};table={};blob=b''
 for k,v in sections.items():
     blob+=b'\0'*(-len(blob)%4);table[k]=[TYPE[v.dtype.str],len(blob),int(v.size)];blob+=v.tobytes()
 named=[[n,round(x),round(z),p] for x,z,n,p in places if inside((x,z))]
 stadiums=[[t.get('name','Stadium'),*[round(sum(q[a] for q in r)/len(r)) for a in(0,1)]] for _,t,r,_ in areas if t.get('leisure')=='stadium']
-header=json.dumps({'half':NEAR,'farHalf':FAR,'sections':table,'places':named,'landmarks':sorted(landmarks,key=lambda l:-l[3])[:60],'stadiums':stadiums,'heightsTagged':tagged,'sun':SUN,'boats':boats,'mast':mast,'parks':parks,'credits':'Map data (c) OpenStreetMap contributors (ODbL). Imagery: Sentinel-2 cloudless 2016 by EOX, contains modified Copernicus Sentinel data 2016.'},ensure_ascii=False).encode()
+header=json.dumps({'half':NEAR,'core':CORE,'farHalf':FAR,'sections':table,'places':named,'landmarks':sorted(landmarks,key=lambda l:-l[3])[:60],'stadiums':stadiums,'heightsTagged':tagged,'sun':SUN,'boats':boats,'mast':mast,'parks':parks,'credits':'Map data (c) OpenStreetMap contributors (ODbL). Imagery: Sentinel-2 cloudless 2016 by EOX, contains modified Copernicus Sentinel data 2016.'},ensure_ascii=False).encode()
 header+=b' '*(-(len(header)+8)%4)
 open(OUT+'city.bin','wb').write(b'LGS1'+len(header).to_bytes(4,'little')+header+blob)
 old=json.load(open('data/world-colliders.json'));old.pop('boxes',None);old['solids']=[[round(v,2) for v in s] for s in solids];json.dump(old,open('data/world-colliders.json','w'),separators=(',',':'))
