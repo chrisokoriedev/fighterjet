@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Vite. Choose your world, fighter, primary weapon and difficulty in the hangar, then click the yellow launch button (or press Enter). Lagos is the default battleground. Use a desktop keyboard and mouse with WebGL enabled. Mouse Banked is the default flight mode; Keyboard Arcade and Legacy Mouse remain selectable. Choose ENDLESS SPACE for the new free-roam mode, or AIR RACE for armed racing.
+Open the URL printed by Vite. Choose your world, fighter, primary weapon and difficulty in the hangar, then click the yellow launch button (or press Enter). Lagos is the default battleground. Use a desktop keyboard and mouse with WebGL enabled. **Fighter jet** is the default steering (see Controls); Point to fly, Banked, Keyboard and Classic mouse remain selectable in the hangar. Choose ENDLESS SPACE for the new free-roam mode, or AIR RACE for armed racing.
 
 ```sh
 npm run build       # production files in dist/
@@ -19,27 +19,36 @@ npm run preview     # Node game host + same-origin WebSocket rooms on port 5173
 
 ## Controls
 
+The default steering, **Fighter jet (real)**, uses the same roles as a real cockpit: stick, throttle and rudder.
+
 | Input | Action |
 | --- | --- |
-| A / D (or Left / Right) | Decisive left/right turns; release to stop turning |
-| W / S (or Up / Down) | Climb / dive; release for auto-level |
-| + / − | Adjust automatic cruising speed |
-| Left mouse / Space | Hold to fire the selected primary |
-| C | Cycle forward enemy targets |
-| F | Launch a guided missile once the target is locked green |
-| G | Fire an unguided rocket; no lock required |
-| X | Cycle five primary weapons in flight |
-| Right mouse | Hold to charge the plasma beam, release to fire |
+| Mouse, or arrow keys | Stick. Left/right rolls, back (mouse down) raises the nose, forward lowers it. *Invert vertical mouse* flips this |
+| W / S (or + / −) | Throttle up / down |
+| A / D | Left / right rudder |
 | Shift | Afterburner |
-| E | Defensive pulse, 14-second cooldown |
-| R / T | Reload ammo; in races R recovers to the next gate and T reloads |
-| Middle mouse + drag / wheel | Orbit chase camera / zoom |
-| H | Recall / hide mission panels |
-| M | Mute / unmute audio |
-| Tab | Expand the tactical map (pauses solo games only) |
-| Escape | Pause / resume |
+| Z | Hold for finer control |
+| Left mouse / Space | Fire the main gun |
+| Right mouse | Hold to charge the beam, release to fire |
+| C / F | Next target / guided missile after lock |
+| G / X | Rocket / next gun |
+| Q / E | Chaff / defensive pulse |
+| R / T | Reload; in races R returns to the next gate (+3 s) and T reloads |
+| B / V | Cockpit view / look behind |
+| Middle mouse, wheel | Orbit camera, zoom |
+| Tab / N | Map / map orientation |
+| Esc, M | Menu, mute |
 
-**Mouse Banked is now the default:** the mouse guides bank and pitch, with WASD backup and a coordinated, momentum-based turn. Keyboard Arcade remains selectable for direct assisted turns; the mouse does not steer in that scheme. Legacy Mouse retains the earlier W/S-throttle controls. See the current-controls and new-modes sections below.
+How it flies (`src/fighter-flight.js`):
+
+- **Fly-by-wire.** The stick asks for roll rate and G (up to about 7.5, less when damaged). Centre it and the jet holds its attitude; it does not level itself. To turn, roll into a bank and pull.
+- **Energy.** Climbing and hard turns cost speed, diving returns it. Below about 65 knots it stalls and the nose drops.
+- **Automatic pull-up.** If a dive over Lagos is left too late, the jet rolls upright and pulls up. It watches the ground, **not buildings**.
+- **Head-up display** (`src/fighter-hud.js`): pitch ladder, flight-path marker, heading, knots, feet, G, angle of attack, throttle, climb rate and height above ground.
+
+It is a game model, not a simulator: speeds are far below a real jet's so the city stays readable. A joystick or gamepad works through the browser's Gamepad API (`src/flight-stick.js`); button numbers differ between sticks and can be changed at the top of that file.
+
+The other steering modes keep W/S for climb and dive, except Classic mouse, where they are the throttle.
 
 ## Lock-on, missiles and rockets
 
@@ -56,13 +65,14 @@ Audio starts with the launch gesture. Use **headphones** for directional engine 
 
 The welcome screen previews the selected world and lets you configure:
 
-- **Battleground:** Lagos (default) or the original Shattered Belt. Lagos is **built from real map data**: 50,975 building outlines, the street network, three bridges and the coastline from OpenStreetMap, over ground colour from a 2016 Sentinel-2 satellite mosaic. It covers 13 x 13 km around Lagos Island, Ikoyi and Victoria Island, with a simpler 40 x 40 km surround, a gentle outer return assist and a 1,450 m ceiling. See **The real Lagos map** below.
+- **Battleground:** Lagos (default) or the original Shattered Belt. Lagos is **built from real map data**. You fly inside a 3.6 km radius around Lagos Island, Marina, Ikoyi, Victoria Island and Eko Atlantic, where all the close-up detail is; the rest of the city is scenery out to 20 km. The jet is steered back at the edge, and there is a 1,450 m ceiling. See **The real Lagos map** below.
+- **Aircraft carrier:** a 332 m carrier lies in the channel beside Eko Atlantic, right ahead of the Combat start in Lagos. It has open hangar bays, a squadron on deck and a turning radar, and it blocks jets and shots, online too. The ship is invented (number 96 belongs to no real carrier) but uses real-world proportions. You cannot land on it yet. Shape, place and collision boxes are in `data/carrier.json`; after changing them run `python tools/lagos/bake.py`. The model is built in `src/carrier*.js`; nothing was downloaded for it.
 - **Fighter:** Wraith (100 hull / 100 shield / 55 m/s), agile Kestrel (80 / 90 / 72 m/s, 24% faster turns), or armored Bastion (160 / 130 / 45 m/s, heavier turns). A modern-stealth airframe, scale and hull colors change along with actual handling and durability. HUD health is shown as a percentage of the chosen fighter's maximum.
 - **Primary:** Helios heavy plasma; Twin Rail (two 14-damage projectiles every 0.095 s, 1 ammo); Tempest Scatter (five 28-damage projectiles every 0.3 s, 3 ammo); Vulcan 30 mm (alternating 20-damage kinetic rounds every 0.075 s, 1 ammo, 1,050 m/s); Lance Railgun (320 damage every 0.9 s, 6 ammo, 1,600 m/s). X cycles primaries during flight. All fighters also carry missiles, rockets and the charged beam.
 - **Difficulty:** Cadet (60% incoming damage, 85% enemy firing rate), Ace (original balance), or Veteran (140% incoming damage, 125% enemy firing rate).
 - **Settings:** keyboard/mouse flight mode, turn response and combat volume. Validated configuration persists locally across reloads; **Reset** restores defaults. Missions themselves do not persist.
 
-Return to the hangar from the pause or results screen to change equipment or worlds. Restart redeploys with the current selections. Around the city: a 512 px planar-reflection water pass with shoreline shallows and surf, 700 moving vehicles (230 danfo buses) on the real roads, 18 boats, Apapa port with cranes, containers and berthed ships, stadiums and 21,000 trees. Buildings above 12.5 m block jets, bolts, missiles and seeker line of sight; lower ones sit under the 17 m flight floor.
+Return to the hangar from the pause or results screen to change equipment or worlds. Restart redeploys with the current selections. Around the city: a 512 px planar-reflection water pass with shoreline shallows and surf, 900 moving vehicles (300 danfo buses) on the real roads, 3,399 parked cars, 18 boats, Apapa port with cranes, containers and berthed ships, stadiums and 31,024 trees. Buildings above 12.5 m block jets, bolts, missiles and seeker line of sight; lower ones sit under the 17 m flight floor.
 
 ## Charged plasma beam
 
@@ -78,7 +88,7 @@ The default primary weapon is **heavy plasma**; rapid Twin Rail and Tempest Scat
 
 The player jet now has a lofted fuselage, blended chines, tapered swept wings, canted twin tails with local stencil textures, a curved reflective gold-tinted canopy, recessed intakes, twin metallic exhausts/petals, panel seams, weapon-bay doors and actual underwing missile pylons. It is a procedural stealth-fighter-inspired design, not a licensed or exact military-aircraft model. Daylight reflections also light the aircraft materials. Damage smoke originates at its current engine positions; gun/missile/beam origins follow scaled and rotated mounts.
 
-Fine city objects are grouped into spatial cells with per-cell frustum culling. A predictive distance budget restores approaching cells before entry, looking **350–950 m ahead**, farther when boosting. Small far-away street/park details are culled while the city silhouettes, terrain and reflective water stay present. Visibility uses hysteresis to avoid threshold flicker. Stationary reflections are reused briefly (up to 80 ms), but camera turning or movement forces immediate updates. The reflection texture stays 512 px. Adaptive resolution can recover upwards again and never drops below native 1× pixel ratio. This is distance-based detail management, **not blur applied to the whole screen**.
+Fine city objects are grouped into spatial cells with per-cell frustum culling. A predictive distance budget restores approaching cells before entry, looking **350–950 m ahead**, farther when boosting. Small far-away street/park details are culled while the city silhouettes, terrain and reflective water stay present. Visibility uses hysteresis to avoid threshold flicker. Stationary reflections are reused briefly (up to 80 ms), but camera turning or movement forces immediate updates. The reflection texture stays 512 px. Resolution drops (to 0.7× at the lowest) when the game falls behind and recovers when there is room (`src/steady-frames.js`). This is distance-based detail management, **not blur applied to the whole screen**.
 
 ## Legacy mouse flight and enemy map
 
@@ -131,9 +141,9 @@ Deterministic combat scenarios use a development-only `?test` fixture; this fixt
 
 ## Combat racing, endless space and banked flight (current)
 
-Choose one of three disciplines in the hangar: **AIR RACE**, **COMBAT**, or **ENDLESS SPACE**. The original missions and both worlds remain available. The default control scheme is now **MOUSE BANKED**; keyboard arcade and legacy mouse controls remain optional. A one-time profile migration selects the new requested flight controls; subsequent choices persist.
+Choose one of three disciplines in the hangar: **AIR RACE**, **COMBAT**, or **ENDLESS SPACE**. The original missions and both worlds remain available. A one-time profile migration selects the Fighter jet controls; subsequent choices persist.
 
-### Mouse-banked flight
+### Mouse-banked flight (optional)
 
 Move the mouse horizontally to request a bank, vertically to pitch. Turns develop from the bank rather than immediate direct yaw. Roll rate and pitch response ease in and out, the bank influences turn rate, faster flight turns wider, and velocity follows the nose with a little inertia. Center the pointer to level smoothly. Steep turns and climbs cost speed; hull damage reduces thrust and control authority. Automatic lift/rudder coordination and a limited bank/pitch envelope keep the controls approachable. The camera follows with only a small fraction of aircraft bank to avoid disorienting full-screen roll.
 
@@ -166,35 +176,15 @@ Lagos Harbour and Shattered Belt remain **separate selectable circuits**, each w
 - Penalty-adjusted classification advances the deterministic rival/combat simulation through the player's adjusted finish time. Unfinished rivals are marked **ON COURSE**, not assigned made-up times.
 - Best race and lap records are per-world/aircraft/difficulty and stored locally under a new combat-racing namespace, keeping old unarmed times separate.
 
-### Current controls
-
-| Input | Action |
-| --- | --- |
-| Mouse | Bank / pitch in default MOUSE BANKED mode; center to roll out |
-| WASD / arrows | Backup bank / pitch in banked mode |
-| Shift | Afterburner |
-| + / − | Cruise speed |
-| Left mouse / Space | Primary fire |
-| Right mouse | Hold/release charged beam |
-| C / F | Cycle target / guided missile after lock |
-| G / X | Rocket / cycle primary |
-| E | Defensive pulse |
-| Q | Chaff / spoof incoming missiles; eight-second cooldown |
-| R | Reload in combat/endless; recover +3 seconds in races |
-| T | Reload primary cells, including in races |
-| Tab / Escape | Map / menu; online matches stay live |
-| Middle mouse / wheel | Orbit / camera distance |
-| M | Mute |
-
 ### Slim match interface
 
 Across all three disciplines, the old central race scoreboard and wide bottom instrument bank are replaced by compact corner instruments: match metrics upper-left, radar upper-right, hull/shield/speed/boost lower-left, and ammo/ordnance/seeker lower-right. Race standings are a narrow upper-left list. Guidance stays near the next gate; only the short starting countdown uses the center. Notifications are small lower-left messages. Pause, help and results retain focused overlays and freeze the simulation where appropriate. Responsive checks cover 375–1920 px widths.
 
 ### Verification
 
-`tests/expansion.spec.js` covers coordinated banking/roll-out, speed-dependent turning, destructible asteroid collisions and bounded recycling, real projectile/beam/blast damage, persistent visible damage and performance loss, endless respawns/protection/enemy recurrence, origin rebasing, armed rival crossfire, racer respawns/checkpoint persistence and corner-HUD layout. `tests/racing.spec.js` retains full-circuit/lap/record/restart tests, updated for armed racing. Existing combat and physical-muzzle regressions remain in `tests/gameplay.spec.js`.
+`tests/expansion.spec.js` covers coordinated banking/roll-out, speed-dependent turning, destructible asteroid collisions and bounded recycling, real projectile/beam/blast damage, persistent visible damage and performance loss, endless respawns/protection/enemy recurrence, origin rebasing, armed rival crossfire, racer respawns/checkpoint persistence and corner-HUD layout. `tests/fighter-flight.test.js` (with `npm run test:server`) and `tests/fighter-controls.spec.js` cover the Fighter jet model and its real inputs. `tests/racing.spec.js` retains full-circuit/lap/record/restart tests, updated for armed racing. Existing combat and physical-muzzle regressions remain in `tests/gameplay.spec.js`.
 
-Run `npm run build` and `npm test`. With the production preview running on port 5173, `node tests/production-smoke.mjs` checks real mouse banking, primary fire, endless-space launch, armed race launch and the first checkpoint without development fixtures.
+Run `npm run build` and `npm test`. With the production preview running on port 5173, `node tests/production-smoke.mjs` checks the default flight controls, primary fire, endless-space launch, armed race launch and the first checkpoint without development fixtures.
 
 
 ## Shared rooms: PvP racing and co-op space
@@ -226,12 +216,13 @@ Turn out of the enemy's forward cone or use buildings, or asteroids as cover to 
 
 ### The real Lagos map
 
-`tools/lagos/bake.py` turns the source data into `public/lagos/` (city geometry, two ground images, the map image) and the building collision boxes in `data/world-colliders.json`, so the browser and the multiplayer server use the same buildings.
+`tools/lagos/bake.py` turns the source data into `public/lagos/` (city geometry, three ground images, the map image) and the building collision boxes in `data/world-colliders.json`, so the browser and the multiplayer server use the same buildings.
 
 What is real and what is not:
 
 - Building outlines, roads, bridges and coastline are OpenStreetMap data. Only 3,277 of the 50,975 buildings carry a height or floor count there; **all other heights are estimated** from building type and size. NECOM House is set by hand to 160 m because its map entry is wrong.
-- Wall colours, windows, roof details, traffic, trees and ships are generated, not surveyed.
+- Wall colours, windows, balconies, roof equipment, compound walls, parked cars, yards, street trees, billboards, traffic and ships are **placed by rule, not surveyed**. About 20 well-known towers have a look chosen by hand in `src/city-buildings.js` (`KNOWN`); they are impressions, not measured copies.
+- Walls, roofs, streets, sand and grass use photographed surfaces, packed by `python tools/lagos/surfaces.py`. Windows are drawn with real depth in `src/facade-material.js`.
 - Eko Atlantic is painted as sand: the 2016 satellite image predates most of its construction.
 
 To rebuild, with `npm run dev` stopped: `node tools/lagos/fetch.mjs osm`, `node tools/lagos/fetch.mjs shapes`, `node tools/lagos/fetch.mjs imagery` (downloads to `data/raw/`, not committed), then `python tools/lagos/bake.py` (needs numpy and Pillow), then restart the game server. `node tools/lagos/check-track.mjs` confirms the race line still clears every building.
@@ -240,6 +231,7 @@ Credits, which must stay visible in the game:
 
 - Map data (c) OpenStreetMap contributors, Open Database License (openstreetmap.org/copyright).
 - Sentinel-2 cloudless 2016 by EOX IT Services GmbH (s2maps.eu), contains modified Copernicus Sentinel data 2016, CC BY 4.0.
+- Surfaces: "Painted Plaster Wall", "Worn Plaster Wall", "Concrete Wall 006", "Worn Corrugated Iron", "Asphalt 04", "Concrete Pavement", "Sandy Gravel 02", "Leafy Grass", Poly Haven, CC0.
 - Sky: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
 - Water normal map: three.js examples, MIT.
 

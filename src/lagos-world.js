@@ -8,6 +8,7 @@ import { LivingCity } from './living-city.js';
 import { createSurfaces } from './surfaces.js';
 import { plantTrees } from './city-trees.js';
 import { streetFurniture } from './street-life.js';
+import { CARRIER, Carrier } from './carrier.js';
 
 // The real Lagos: OpenStreetMap streets, bridges and buildings on Sentinel-2 imagery, at 1 unit = 1 metre.
 // +x is east, +z is south. Heights come from OpenStreetMap where surveyed, otherwise they are estimated.
@@ -47,8 +48,9 @@ export class LagosWorld {
   this.obstacles=this.grid.solids.map(o=>({solid:o,pos:new THREE.Vector3(o.x,o.top/2,o.z),r:Math.max(o.hw,o.hd),box:new THREE.Box3(new THREE.Vector3(o.x-o.ex,0,o.z-o.ez),new THREE.Vector3(o.x+o.ex,o.top,o.z+o.ez)),type:'building',contains(p){const x=p.x-o.x,z=p.z-o.z;return p.y<o.top&&Math.abs(x*o.c+z*o.s)<o.hw&&Math.abs(z*o.c-x*o.s)<o.hd;}}));
   this.bridges=BRIDGES;this.trees=plantTrees(city,this.root);
   this.life=new LivingCity(this.root,city,this.roads);
-  this.water.hideFromMirror.push(this.land,this.streets,...this.buildings.low,...this.trees,...this.life.small,...this.life.parked,this.buildings.detailRoot);
-  this.buildings.update(-1180,2050,14);this.map=assets.map;this.start=new THREE.Vector3(-1180,190,2050);this.detail={visible:0,total:this.buildings.low.length};
+  let seed=96;this.carrier=new Carrier(this.root,this.surfaces,()=>(seed=(seed*16807)%2147483647)/2147483647);
+  this.water.hideFromMirror.push(...this.carrier.small,this.land,this.streets,...this.buildings.low,...this.trees,...this.life.small,...this.life.parked,this.buildings.detailRoot);
+  this.start=new THREE.Vector3(-1215,150,4180);this.buildings.update(this.start.x,this.start.z,14);this.map=assets.map;this.detail={visible:0,total:this.buildings.low.length};
  }
  // Small buildings and trees too far away to read are skipped. The skyline and ground are always drawn.
  update(time,camera,player=null){
@@ -57,9 +59,10 @@ export class LagosWorld {
   for(const m of this.trees){const [a,b]=m.userData.center;const away=Math.hypot(a-x,b-z);m.visible=away<(m.userData.reach||2100+high);if(m.userData.shapes)m.geometry=m.userData.shapes[away<950?0:1];}
   for(const m of this.life.parked){const [a,b]=m.userData.center;m.visible=Math.hypot(a-x,b-z)<1000;}
   this.buildings.update(x,z);
-  this.detail.visible=visible;this.life.update(time,player?.position||camera.position);
+  this.detail.visible=visible;this.life.update(time,player?.position||camera.position);this.carrier.update(time,camera);
  }
  districtAt(pos){
+  if(Math.hypot(pos.x-CARRIER.center[0],pos.z-CARRIER.center[1])<420)return CARRIER.name;
   if(pos.z>4700&&pos.x>-1500||pos.z>5300)return 'ATLANTIC OCEAN';let best='',distance=Infinity;
   for(const d of [...DISTRICTS,...WATERS]){const n=Math.hypot(pos.x-d.center[0],pos.z-d.center[1])*(d.name==='LAGOS LAGOON'?.62:1);if(n<distance){distance=n;best=d.name;}}return best;
  }
@@ -67,9 +70,9 @@ export class LagosWorld {
  drawMap(ctx,project,expanded=false){
   const o=project(this.p0??=new THREE.Vector3()),a=project(this.p1??=new THREE.Vector3(1000,0,0)),b=project(this.p2??=new THREE.Vector3(0,0,1000)),[mx,mz,h]=this.city.area,size=this.map.width,k=2*h/size/1000;
   ctx.save();ctx.fillStyle='#1b5a75';ctx.fillRect(-20,-20,300,300);ctx.imageSmoothingQuality='high';
-  ctx.transform((a.x-o.x)*k,(a.y-o.y)*k,(b.x-o.x)*k,(b.y-o.y)*k,o.x+((a.x-o.x)*(mx-h)+(b.x-o.x)*(mz-h))/1000,o.y+((a.y-o.y)*(mx-h)+(b.y-o.y)*(mz-h))/1000);ctx.drawImage(this.map,0,0);ctx.restore();
+  ctx.transform((a.x-o.x)*k,(a.y-o.y)*k,(b.x-o.x)*k,(b.y-o.y)*k,o.x+((a.x-o.x)*(mx-h)+(b.x-o.x)*(mz-h))/1000,o.y+((a.y-o.y)*(mx-h)+(b.y-o.y)*(mz-h))/1000);ctx.drawImage(this.map,0,0);ctx.restore();this.carrier.drawMap(ctx,project);
   if(!expanded)return;ctx.save();ctx.textAlign='center';ctx.lineJoin='round';const placed=[];
   const label=(text,center,size,fill,stroke,italic='')=>{const p=project(new THREE.Vector3(center[0],0,center[1])),w=text.length*size*.62;if(p.x<4+w/2||p.x>216-w/2||p.y<8||p.y>214||placed.some(q=>Math.abs(q.x-p.x)<(q.w+w)/2+2&&Math.abs(q.y-p.y)<size+2.5))return;placed.push({x:p.x,y:p.y,w});ctx.font=`${italic}700 ${size}px Space,Arial,sans-serif`;ctx.lineWidth=1.5;ctx.strokeStyle=stroke;ctx.strokeText(text,p.x,p.y);ctx.fillStyle=fill;ctx.fillText(text,p.x,p.y);};
-  for(const d of DISTRICTS)label(d.name,d.center,4.6,'#2b2a22','#fff8e6dd');for(const d of WATERS)label(d.name,d.center,4.4,'#dff6ff','#124a63aa','italic ');for(const d of BRIDGES)label(d.name,d.center,3.7,'#7a3f12','#fff3d6dd');ctx.restore();
+  for(const d of DISTRICTS)label(d.name,d.center,4.6,'#2b2a22','#fff8e6dd');for(const d of WATERS)label(d.name,d.center,4.4,'#dff6ff','#124a63aa','italic ');label(CARRIER.name,CARRIER.center,4.4,'#ffffff','#26323a');for(const d of BRIDGES)label(d.name,d.center,3.7,'#7a3f12','#fff3d6dd');ctx.restore();
  }
 }

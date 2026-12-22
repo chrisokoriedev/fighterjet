@@ -35,7 +35,9 @@ test('Air Race: countdown, real steering, boost, rivals, full races, penalties, 
  const status=()=>page.evaluate(()=>window.__deadlight.getState());
  await page.goto('http://localhost:5174/?test');await page.locator('#loading').waitFor({state:'detached',timeout:60000});
  assert.equal((await status()).profile.activity,'race');assert.equal(await page.locator('#hangar-combat-loadout').isVisible(),true);
- await page.click('[data-controls=arcade]');await page.click('#launch-btn');await page.evaluate(()=>window.__testFlight.state.mode='paused');
+ await page.click('[data-controls=arcade]');
+ // Launch and pause in one step, so the countdown cannot run on while a busy machine catches up.
+ await page.evaluate(()=>{document.querySelector('#launch-btn').click();window.__testFlight.state.mode='paused';});
  let r=(await status()).race;assert.equal(r.phase,'countdown');assert.equal(r.rivals,3);assert.equal((await status()).enemies,0);assert.equal((await status()).pickups,8,'one supply waits before each gate');
  const countdown=await page.evaluate(()=>{const t=window.__testFlight,p=t.player.position.clone();t.state.mode='playing';t.advanceRaceFrame(1);t.state.mode='paused';return {phase:t.race.phase,distance:p.distanceTo(t.player.position),elapsed:t.race.elapsed};});assert.deepEqual(countdown,{phase:'countdown',distance:0,elapsed:0});
  // Probe the actual flight controller without relying on software-renderer frame rate.

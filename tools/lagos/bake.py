@@ -338,7 +338,8 @@ for cls,flags,width,run,_ in roads:
 tcoords=[v for t in trees for v in (quant(t[0]),quant(t[1]))];tsize=[int(t[2]*255) for t in trees]
 # open water for moving boats: x, z, free radius
 free=mask.resize((812,812),Image.BOX);k8=812/(2*NEAR);boats=[]
-dry=np.asarray(free)>8;rng=np.random.default_rng(21);tries=[(-2700,-600),(-1500,1100),(-3400,-1500),(-1050,2300),(300,520),(1900,330),(3300,620),(-2500,-3400),(-900,-3300),(1800,-3000),(4700,-600)]
+dry=np.asarray(free)>8;ship=json.load(open('data/carrier.json'));dry=dry.copy();r_,c_=np.ogrid[:812,:812];dry|=np.hypot(c_/k8-NEAR-ship['x'],r_/k8-NEAR-ship['z'])<230
+rng=np.random.default_rng(21);tries=[(-2700,-600),(-1500,1100),(-3400,-1500),(-1050,2300),(300,520),(1900,330),(3300,620),(-2500,-3400),(-900,-3300),(1800,-3000),(4700,-600)]
 for i in range(6000):
     a=tries[i%len(tries)];x,z=a[0]+rng.normal(0,700),a[1]+rng.normal(0,600);c,r=int((x+NEAR)*k8),int((z+NEAR)*k8);R=0
     for rad in (70,120,180,260):
@@ -354,6 +355,9 @@ near_=sorted(spans)[:2];mx=sum((a[0]+b[0])/2 for _,a,b in near_)/2;mz=sum((a[1]+
 print('link',link)
 mast=[round(mx,1),round(mz,1),round(ang,4)]
 for side in(-1,1):solids.append([round(v,2) for v in (mx-math.sin(ang)*15*side,mz+math.cos(ang)*15*side,2.4,3.2,ang,92)])
+# the carrier: boxes in ship axes, turned into world axes
+ct,st=math.cos(ship['turn']),math.sin(ship['turn'])
+for lx,lz,hw,hd,top in ship['boxes']:solids.append([round(ship['x']+lx*ct+lz*st,2),round(ship['z']-lx*st+lz*ct,2),hw,hd,round(-ship['turn'],4),top])
 parks=sum(1 for _,t,r,_ in areas if t.get('leisure') in('park','garden'))
 print('boats',len(boats),boats,'mast',mast,'parks',parks)
 sections={'coords':np.array(coords,'<i2'),'treeCoords':np.array(tcoords,'<i2'),'height':np.array(bheight,'<u2'),'roadCount':np.array(rcount,'<u2'),'roadHeight':np.array(rheight,'u1'),'roadWidth':np.array(rwidth,'<u2'),'parked':np.array(parked,'<i2'),'fences':np.array([quant(v) for v in fences],'<i2'),'solids':np.array(solids,'<f4').ravel(),'count':np.array(bcount,'u1'),'kind':np.array(bkind,'u1'),'color':np.array(bcolor,'u1').ravel(),'roadClass':np.array(rclass,'u1'),'roadFlags':np.array(rflags,'u1'),'treeSize':np.array(tsize,'u1')}

@@ -23,9 +23,9 @@ export class FighterHud {
   // boresight cross and the flight path marker: where the jet is really going
   line(-8,0,-3,0);line(3,0,8,0);line(0,-8,0,-3);
   if(velocity.lengthSq()>100){const p=place(this.point.copy(velocity).normalize().multiplyScalar(600).add(player.position));if(p){const x=Math.max(-W*.26,Math.min(W*.26,p[0]-cx)),y=Math.max(-half,Math.min(half,p[1]-cy));ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.strokeStyle='#04140a80';ctx.lineWidth=3.4;ctx.stroke();ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.stroke();line(x-16,y,x-6,y);line(x+6,y,x+16,y);line(x,y-13,x,y-6);}}
-  // heading tape
-  const heading=((-flight.yaw*DEG)%360+360)%360,top=-H*.44;ctx.save();ctx.beginPath();ctx.rect(-W*.2,top-12,W*.4,34);ctx.clip();
-  for(let d=Math.floor(heading/5)*5-30;d<=heading+35;d+=5){const x=(d-heading)*W*.0075,n=(d%360+360)%360;line(x,top+14,x,top+(d%10?17:20));if(n%10===0)text({0:'N',90:'E',180:'S',270:'W'}[n]||String(n/10).padStart(2,'0'),x,top+4);}ctx.restore();line(-5,top+28,0,top+22,5,top+28);
+  // heading tape; phones have no room for it and show heading on the map
+  if(!small){const heading=((-flight.yaw*DEG)%360+360)%360,top=-H*.44;ctx.save();ctx.beginPath();ctx.rect(-W*.2,top-12,W*.4,34);ctx.clip();
+  for(let d=Math.floor(heading/5)*5-30;d<=heading+35;d+=5){const x=(d-heading)*W*.0075,n=(d%360+360)%360;line(x,top+14,x,top+(d%10?17:20));if(n%10===0)text({0:'N',90:'E',180:'S',270:'W'}[n]||String(n/10).padStart(2,'0'),x,top+4);}ctx.restore();line(-5,top+28,0,top+22,5,top+28);}
   // speed on the left, altitude on the right, in the units pilots use
   const box=(x,s,label)=>{const w=66;line(x-w/2,-13,x+w/2,-13,x+w/2,13,x-w/2,13,x-w/2,-13);text(s,x,1,'center',INK,'700 17px Space,Arial,sans-serif');text(label,x,-24);};
   const sx=-W*.39,ax=W*.39,alt=player.position.y*FEET;box(sx,String(Math.round(speed*KNOTS)),'KT');box(ax,Math.round(alt).toLocaleString('en-US'),city?'FT':'REL');

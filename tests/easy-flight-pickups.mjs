@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 const b=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1100,height:760}}),errors=[];
 p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
 try{await p.goto('http://localhost:5174/?test');await p.waitForFunction(()=>!!window.__testFlight,null,{timeout:90000});await p.locator('#loading').waitFor({state:'detached',timeout:90000});
+ assert.equal((await p.evaluate(()=>window.__deadlight.getState())).profile.controls,'fighter');await p.click('[data-controls=pointer]');
  assert.equal((await p.evaluate(()=>window.__deadlight.getState())).profile.controls,'pointer');
  await p.evaluate(()=>{const t=window.__testFlight,r=window.__deadlight.renderer;r.setPixelRatio(.5);t.profile.activity='combat';t.profile.world='space';t.updateHangar();t.startGame();t.state.mode='paused';for(const e of t.enemies){e.dead=true;e.mesh.visible=false;e.tag.remove();}t.enemies.length=0;t.player.position.set(0,1500,0);t.gentleFlight.reset();t.updateFlight(0);});
  // Unlock actual Web Audio through a real user gesture.
