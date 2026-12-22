@@ -1,7 +1,7 @@
 # DEADLIGHT
 ### The city. Your sky.
 
-A browser-first desktop 3D game with shared-room PvP combat racing, co-op endless space, solo armed circuit racing, endless space free-flight, and flight combat with a modern Lagos-inspired coastal arena and the original Shattered Belt space arena built with **Three.js, Vite, and vanilla JavaScript**. The supplied workspace was empty; no existing stack or application was replaced.
+A browser-first desktop 3D game with shared-room PvP combat racing, co-op endless space, solo armed circuit racing, endless space free-flight, and flight combat over the real city of Lagos and the original Shattered Belt space arena built with **Three.js, Vite, and vanilla JavaScript**. The supplied workspace was empty; no existing stack or application was replaced.
 
 ## Run
 
@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Vite. Choose your world, fighter, primary weapon and difficulty in the hangar, then click **DEPLOY** (or press Enter). Lagos is the default battleground. Use a desktop keyboard and mouse with WebGL enabled. Mouse Banked is the default flight mode; Keyboard Arcade and Legacy Mouse remain selectable. Choose ENDLESS SPACE for the new free-roam mode, or AIR RACE for armed racing.
+Open the URL printed by Vite. Choose your world, fighter, primary weapon and difficulty in the hangar, then click the yellow launch button (or press Enter). Lagos is the default battleground. Use a desktop keyboard and mouse with WebGL enabled. Mouse Banked is the default flight mode; Keyboard Arcade and Legacy Mouse remain selectable. Choose ENDLESS SPACE for the new free-roam mode, or AIR RACE for armed racing.
 
 ```sh
 npm run build       # production files in dist/
@@ -56,13 +56,13 @@ Audio starts with the launch gesture. Use **headphones** for directional engine 
 
 The welcome screen previews the selected world and lets you configure:
 
-- **Battleground:** Lagos (default) or the original Shattered Belt. Lagos is a **stylized, procedural interpretation**, not a street-accurate recreation or live map. Its five districts evoke Mainland, Lagos Island, Ikoyi, Victoria Island and Eko Atlantic, with 1,677 buildings, three bridge routes, lagoon/ocean, harbor cranes, palms, daylight sky and animated water. The navigable city arena spans roughly eleven kilometers, with a gentle outer return assist and a 1,450 m altitude ceiling.
+- **Battleground:** Lagos (default) or the original Shattered Belt. Lagos is **built from real map data**: 50,975 building outlines, the street network, three bridges and the coastline from OpenStreetMap, over ground colour from a 2016 Sentinel-2 satellite mosaic. It covers 13 x 13 km around Lagos Island, Ikoyi and Victoria Island, with a simpler 40 x 40 km surround, a gentle outer return assist and a 1,450 m ceiling. See **The real Lagos map** below.
 - **Fighter:** Wraith (100 hull / 100 shield / 55 m/s), agile Kestrel (80 / 90 / 72 m/s, 24% faster turns), or armored Bastion (160 / 130 / 45 m/s, heavier turns). A modern-stealth airframe, scale and hull colors change along with actual handling and durability. HUD health is shown as a percentage of the chosen fighter's maximum.
 - **Primary:** Helios heavy plasma; Twin Rail (two 14-damage projectiles every 0.095 s, 1 ammo); Tempest Scatter (five 28-damage projectiles every 0.3 s, 3 ammo); Vulcan 30 mm (alternating 20-damage kinetic rounds every 0.075 s, 1 ammo, 1,050 m/s); Lance Railgun (320 damage every 0.9 s, 6 ammo, 1,600 m/s). X cycles primaries during flight. All fighters also carry missiles, rockets and the charged beam.
 - **Difficulty:** Cadet (60% incoming damage, 85% enemy firing rate), Ace (original balance), or Veteran (140% incoming damage, 125% enemy firing rate).
 - **Settings:** keyboard/mouse flight mode, turn response and combat volume. Validated configuration persists locally across reloads; **Reset** restores defaults. Missions themselves do not persist.
 
-Return to the hangar from the pause or results screen to change equipment or worlds. Restart redeploys with the current selections. The daylight upgrade adds a 512 px planar-reflection water pass, locally generated multi-scale wave normals, shoreline foam, glass/pastel façades, pitched roofs, street markings, trees, palms, 200 moving cars/danfo buses, 18 bobbing boats/ferries with soft wakes, three parks, fountains, market stalls, a marina promenade, a container ship and a football stadium. Static details are merged by material within spatial cells; traffic is instanced. Modern Lagos uses native geometry and generated window textures, not futuristic city models or downloaded assets. Buildings and bridge structures block projectiles; collision resolution keeps the player out of solid structures and above the ground/water. AI holds a safe rooftop clearance. The tactical map draws island coastlines and bridge routes beneath enemy contacts.
+Return to the hangar from the pause or results screen to change equipment or worlds. Restart redeploys with the current selections. Around the city: a 512 px planar-reflection water pass with shoreline shallows and surf, 700 moving vehicles (230 danfo buses) on the real roads, 18 boats, Apapa port with cranes, containers and berthed ships, stadiums and 21,000 trees. Buildings above 12.5 m block jets, bolts, missiles and seeker line of sight; lower ones sit under the 17 m flight floor.
 
 ## Charged plasma beam
 
@@ -108,7 +108,7 @@ The full mission has pause, loss, victory, score, and restart flows. Mission sta
 - Swept-sphere collision resolves the earliest ship or asteroid impact. Terrain blocks splash damage; friendly plasma does not damage the player. Insufficient cells (including 1–3 ammo) automatically trigger reload while holding fire.
 - Real damage feedback: shield ripples on absorbed hits; progressive scorch marks, discolored armor, engine sputter, sparks and pooled smoke when the hull takes damage. Cosmetic damage resets on redeploy.
 - Layered synthesized combat sounds, player/boost engine rumble, six bounded stereo proximity-engine voices, Doppler-like pitch changes, near-miss flybys, reload cues and low-hull alerts. Loops go silent on pause.
-- Local font and generated assets only; no runtime CDN, API, or model downloads.
+- Everything is served from the project itself: no runtime CDN, API or map-tile requests.
 
 ## Verification
 
@@ -156,7 +156,7 @@ Select **ENDLESS SPACE** to free-roam the advanced Shattered Belt environment, n
 
 ### Armed Air Race
 
-Lagos Coast and Shattered Belt remain **separate selectable circuits**, each with three laps, eight ordered directional gates and three rival jets. The green-light countdown, boost, route/radar, lap splits, recovery and results remain.
+Lagos Harbour and Shattered Belt remain **separate selectable circuits**, each with three laps, eight ordered directional gates and three rival jets. The green-light countdown, boost, route/radar, lap splits, recovery and results remain.
 
 - Racers now fight: primary guns, missiles, rockets, charged beams and the pulse work after green. Rivals choose forward-visible opponents and can shoot each other as well as the player. Countdown and respawn lock weapons.
 - Player hull/shield damage persists, creates the existing visible damage/scorch/smoke effects, and reduces flight performance. Rival hull damage darkens the aircraft, creates smoke and reduces pace.
@@ -222,13 +222,26 @@ The room simulation ticks at approximately 60 Hz and sends approximately 20 Hz s
 
 Solo enemies and armed AI racers now acquire the player within a forward cone/range only while line of sight is clear; the co-op server simulates raider seekers. An acquisition takes about **1.4 seconds**. A compact corner warning distinguishes **ENEMY SEEKER**, **ENEMY LOCK** and **MISSILE INBOUND**; warning tones accompany the threat. Online human-guided missiles also produce incoming warnings.
 
-Turn out of the enemy's forward cone or use buildings, asteroids and the new ridges as cover to break acquisition. Press **Q** to deploy chaff: for 2.3 seconds the seeker cannot acquire you and already-guided incoming missiles fly unguided; the defensive cooldown is eight seconds. Chaff is **not an invulnerability shield** and a missile can still hit if you remain directly in its path. Guns are unaffected. The existing player auto-seeker, C target cycling and F guided missiles are retained.
+Turn out of the enemy's forward cone or use buildings, or asteroids as cover to break acquisition. Press **Q** to deploy chaff: for 2.3 seconds the seeker cannot acquire you and already-guided incoming missiles fly unguided; the defensive cooldown is eight seconds. Chaff is **not an invulnerability shield** and a missile can still hit if you remain directly in its path. Guns are unaffected. The existing player auto-seeker, C target cycling and F guided missiles are retained.
 
-### Fictional Lagos outskirts
+### The real Lagos map
 
-The modern, reflective-water city and original circuit remain intact. The outer world adds **five fictional hill/ridge regions**, **900 instanced forest trees**, a rural coastal settlement and a small procedural airfield on an outer coastal extension. The airport is outside the existing dense building grid rather than placed on top of it. Terrain uses a shared analytic height/swept-cover function on client and server. Aircraft cannot fly through a ridge, and seeker/weapon line of sight respects it. Static airfield/settlement boxes are material-batched.
+`tools/lagos/bake.py` turns the source data into `public/lagos/` (city geometry, two ground images, the map image) and the building collision boxes in `data/world-colliders.json`, so the browser and the multiplayer server use the same buildings.
 
-These highlands and the airport extension are **fictional game geography, not real mountains or an actual airport in Lagos**. The hangar labels this explicitly. No external terrain/model downloads were added.
+What is real and what is not:
+
+- Building outlines, roads, bridges and coastline are OpenStreetMap data. Only 3,277 of the 50,975 buildings carry a height or floor count there; **all other heights are estimated** from building type and size. NECOM House is set by hand to 160 m because its map entry is wrong.
+- Wall colours, windows, roof details, traffic, trees and ships are generated, not surveyed.
+- Eko Atlantic is painted as sand: the 2016 satellite image predates most of its construction.
+
+To rebuild, with `npm run dev` stopped: `node tools/lagos/fetch.mjs osm`, `node tools/lagos/fetch.mjs shapes`, `node tools/lagos/fetch.mjs imagery` (downloads to `data/raw/`, not committed), then `python tools/lagos/bake.py` (needs numpy and Pillow), then restart the game server. `node tools/lagos/check-track.mjs` confirms the race line still clears every building.
+
+Credits, which must stay visible in the game:
+
+- Map data (c) OpenStreetMap contributors, Open Database License (openstreetmap.org/copyright).
+- Sentinel-2 cloudless 2016 by EOX IT Services GmbH (s2maps.eu), contains modified Copernicus Sentinel data 2016, CC BY 4.0.
+- Sky: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
+- Water normal map: three.js examples, MIT.
 
 ### New verification commands
 
@@ -241,12 +254,12 @@ npm run build
 
 The two-browser smoke test checks room creation/join/host-only start, both pilots crossing the first server-confirmed gate, a real PvP projectile kill visible to both clients, four-second respawn with gate progress retained, clean room exit, a co-op round with no duplicate local enemies, a shared asteroid destroyed by a real projectile and hidden on both clients, a full-charge shared beam with server-billed ammunition and barrel-attached visuals on both clients, and a live map that does not stop the room clock. For deterministic aiming, it freezes **local steering only** and disables GPU drawing during the networking assertions; it does not inject health, damage, checkpoint progress or server hits. Visual/production smoke checks remain separate.
 
-`data/world-colliders.json` is exported from the same deterministic city/asteroid geometry used by the browser, not hand-guessed server boxes. After modifying city or asteroid geometry, run `node tests/export-world.mjs` against the development server on 5174, then **restart the game server** before testing/deploying. Keep the JSON file with the project; the server intentionally fails if it is missing, rather than running a misleading no-cover world.
+`data/world-colliders.json` is shared by browser and server. City boxes (`solids`) come from `tools/lagos/bake.py`. After modifying asteroid geometry or gun positions, run `node tests/export-world.mjs` against the development server on 5174, then **restart the game server** before testing/deploying. Keep the JSON file with the project; the server intentionally fails if it is missing, rather than running a misleading no-cover world.
 
 
-For a production-host room smoke test without development gameplay fixtures, run `node tests/shared-production.mjs` with port 5173 running. It creates/joins both room types through the UI, flies both human racers through the first checkpoint, verifies shared co-op raiders/asteroid capacity, fires a primary and deploys Q chaff. GPU drawing is disabled after launch to keep two headless clients lightweight. `node tests/highlands-visual.mjs` separately renders the hills/airfield, captures their screenshots and verifies terrain cover/collision clearance.
+For a production-host room smoke test without development gameplay fixtures, run `node tests/shared-production.mjs` with port 5173 running. It creates/joins both room types through the UI, flies both human racers through the first checkpoint, verifies shared co-op raiders/asteroid capacity, fires a primary and deploys Q chaff. GPU drawing is disabled after launch to keep two headless clients lightweight.
 
-Historical verification before the easy-flight/cockpit update: the retained Playwright suite passed **23/23**, and the then-current server suite passed **8/8**. The controlled two-browser multiplayer test and production two-browser room test passed with **no browser errors**. Screenshots are in `tests/screenshots/fictional-highlands.png`, `outer-coast-airfield.png` and `production-shared-lobby.png`.
+Historical verification before the easy-flight/cockpit update: the retained Playwright suite passed **23/23**, and the then-current server suite passed **8/8**. The controlled two-browser multiplayer test and production two-browser room test passed with **no browser errors**. The lobby screenshot is `tests/screenshots/production-shared-lobby.png`.
 
 
 ## Easy flight, equipment drops and cockpit update
@@ -257,7 +270,7 @@ Historical verification before the easy-flight/cockpit update: the retained Play
 - Health crosses restore 35 hull; blue shields restore 40 shield; gold ammo grants 90 cells and ordnance; purple gun drops equip one of the five primaries and add 50 cells. Fly through them to collect. Gun drops change equipment, not the aircraft geometry, and do not interrupt the independent charged beam.
 - Pickup markers have a bounded on-screen size and are hidden near either the pilot or chase camera. Giant world-space text sprites have been removed. Collected items disappear. Both shared room modes have server-owned typed supplies.
 - Target lock now has acquisition beeps, a stronger double confirmation tone, and a quiet periodic held-lock tone. M toggles audio.
-- Smoother cratered asteroid meshes use continuous object-space mineral/fracture coloration and normal relief; painted airframes have generated panel seams, fasteners and subtle weathering. Highlands retain slope materials and erosion detail. Rendering stays WebGL2; this is not a WebGPU migration or a claim of photoreal assets.
+- Smoother cratered asteroid meshes use continuous object-space mineral/fracture coloration and normal relief; painted airframes have generated panel seams, fasteners and subtle weathering. Rendering stays WebGL2; this is not a WebGPU migration or a claim of photoreal assets.
 - Balanced/performance/cinematic options live in the hangar. Cinematic uses restrained HDR bloom and a single sun-shadow budget, with a slow-device fallback.
 
 Current focused verification: **10/10 Node tests**, production build, rendered terrain/cinematic/map checks, real Web Audio pickup/lock checks, two-client authoritative combat/respawn/co-op/beam checks, and the cockpit/camera-safe pickup/EMP browser check passed. The entire historical 23-case suite has not been rerun after these latest changes.

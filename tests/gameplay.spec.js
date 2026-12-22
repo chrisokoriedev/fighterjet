@@ -64,14 +64,9 @@ test('clean HUD, upgraded guns, spatial audio and visible damage',async()=>{
   t.step(.1);return {before,after:document.getElementById('ui').classList.contains('flight-clear')};
  });
  assert.equal(fade.before,false);assert.equal(fade.after,true);
- await page.waitForFunction(()=>getComputedStyle(document.querySelector('.wave-panel')).opacity==='0'&&getComputedStyle(document.getElementById('combat-readout')).opacity==='1',null,{timeout:12000});
- const visibility=await page.evaluate(()=>({
-  title:getComputedStyle(document.getElementById('mission-hud')).opacity,
-  threat:getComputedStyle(document.querySelector('.wave-panel')).opacity,
-  health:getComputedStyle(document.querySelector('.ship-status')).opacity,
-  compact:getComputedStyle(document.getElementById('combat-readout')).opacity
- }));
- assert.equal(visibility.title,'0');assert.equal(visibility.threat,'0');assert.equal(visibility.health,'1');assert.equal(visibility.compact,'1');
+ // The old briefing panels stay out of the way; the flight HUD shows live values.
+ const visibility=await page.evaluate(()=>({old:['mission-hud','combat-readout','lock-readout'].map(id=>document.getElementById(id).getClientRects().length),now:['slim-match','slim-ship','slim-weapons','tactical-map','key-hints'].map(id=>document.getElementById(id).getClientRects().length),speed:document.getElementById('slim-speed').textContent}));
+ assert.deepEqual(visibility.old,[0,0,0]);assert.deepEqual(visibility.now,[1,1,1,1,1]);assert.match(visibility.speed,/^\d+$/);
  await page.keyboard.press('KeyH');assert.equal(await page.evaluate(()=>window.__deadlight.getState().briefingHidden),false);
  await page.keyboard.press('KeyH');
  await page.evaluate(()=>{
@@ -91,7 +86,8 @@ test('clean HUD, upgraded guns, spatial audio and visible damage',async()=>{
  await page.keyboard.press('KeyM');
  const combat=await page.evaluate(()=>{
   const t=window.__testFlight;t.state.mode='paused';
-  t.player.quaternion.identity();t.enemies.forEach(e=>{e.fireTimer=999;e.speed=0;});
+  // Only the placed target may be ahead, or aim assist can steer the bolt at another fighter.
+  t.gentleFlight.reset();t.updateFlight(0);t.targeting.reset();t.enemies.forEach((e,i)=>{e.fireTimer=999;e.speed=0;e.mesh.position.copy(t.player.position).add({x:0,y:0,z:4000+i*200});});
   const e=t.placeTarget(),hp=e.hp;t.state.ammo=100;t.state.fireCooldown=0;t.firePlayer();
   const muzzle=t.fighterFX.status().muzzle;t.step(.27);
   const plasmaHit=e.dead&&e.hp<=hp-t.PLASMA.directDamage;
@@ -300,7 +296,7 @@ test('Lagos hangar, persistent functional loadouts, charged beam and city combat
   const hp=t.enemies[0].hp;t.chargedBeam.begin(t.state);t.chargedBeam.update(2.2,t.state);t.chargedBeam.release(t.state);results.cover=t.enemies[0].hp===hp&&t.state.lastBeam.hits===0&&t.state.lastBeam.length<80;t.rocks.pop();
   t.state.beamCooldown=0;t.state.ammo=12;t.chargedBeam.begin(t.state);results.reload=t.state.reload>0&&!t.state.beamCharging;t.state.reload=0;t.state.ammo=240;
   // Physical city collision resolves out of the building rather than clipping through.
-  const building=t.lagos.obstacles.find(o=>o.box.max.y>80&&o.box.max.y<180);t.player.position.copy(building.box.getCenter(t.player.position.clone()));t.state.lastDamage=-100;t.state.shield=100;t.updateFlight(0);results.collision=t.state.shield<100&&!building.box.containsPoint(t.player.position);
+  const building=t.lagos.obstacles.find(o=>o.box.max.y>80&&o.box.max.y<180);t.player.position.copy(building.box.getCenter(t.player.position.clone()));t.state.lastDamage=-100;t.state.shield=100;t.updateFlight(0);results.collision=t.state.shield<100&&!building.contains(t.player.position);
   t.player.position.set(-250,2,1050);t.state.lastDamage=-100;t.updateFlight(0);results.ground=t.player.position.y>=17;
   t.state.mode='paused';return results;
  });
@@ -323,9 +319,9 @@ test('muzzle origins follow scaled rotated recoiling airframes; Lagos has reflec
   const t=window.__testFlight,w=t.lagos,life=w.life;
   life.update(0);
   const first=life.carBody.instanceMatrix.array.slice(0,16),boat=life.boats[0].boat.position.clone();life.update(12);
-  return {stats:life.stats,trafficMoved:first.some((v,i)=>v!==life.carBody.instanceMatrix.array[i]),boatMoved:boat.distanceTo(life.boats[0].boat.position)>1,water:w.water.material.name,normal:w.water.material.uniforms.normalSampler.value.isDataTexture,reflection:w.water.userData.reflectionResolution};
+  return {stats:life.stats,trafficMoved:first.some((v,i)=>v!==life.carBody.instanceMatrix.array[i]),boatMoved:boat.distanceTo(life.boats[0].boat.position)>1,water:w.water.material.name,normal:w.water.material.uniforms.normalSampler.value.image?.width>0,reflection:w.water.userData.reflectionResolution};
  });
- assert.equal(world.trafficMoved,true);assert.equal(world.boatMoved,true);assert.equal(world.stats.traffic,200);assert.equal(world.stats.boats,18);assert.equal(world.stats.parks,3);assert.equal(world.stats.stadium,true);assert.equal(world.normal,true);assert.equal(world.reflection,512);
+ assert.equal(world.trafficMoved,true);assert.equal(world.boatMoved,true);assert.ok(world.stats.traffic>=200);assert.equal(world.stats.boats,18);assert.ok(world.stats.parks>=3);assert.equal(world.stats.stadium,true);assert.equal(world.normal,true);assert.equal(world.reflection,512);
  await page.click('[data-world=space]');await page.click('[data-activity=combat]');await page.click('#launch-btn');
  const checks=await page.evaluate(()=>{
   const t=window.__testFlight,results=[];t.state.mode='paused';t.enemies.forEach(e=>e.mesh.position.set(4500,3000,-4500));

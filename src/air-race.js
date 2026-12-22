@@ -13,7 +13,7 @@ export class AirRace {
   this.buildGates();this.gridPose();this.previous.copy(this.player.position);
   const colors=[0xe9bb7b,0x9ac7f1,0xd7a9e8],names=['APEX','VECTOR','NOVA'];
   for(let i=0;i<(this.online?0:3);i++){
-   const mesh=this.cb.makeJet(colors[i]),tag=document.createElement('div');tag.className='racer-tag';tag.innerHTML=`<span>${names[i]}</span><small>RIVAL</small>`;document.getElementById('target-layer').appendChild(tag);this.scene.add(mesh);
+   const mesh=this.cb.makeJet(colors[i]),tag=document.createElement('div');tag.className='racer-tag';tag.innerHTML=`<span>${names[i][0]+names[i].slice(1).toLowerCase()}</span><small>Rival</small>`;document.getElementById('target-layer').appendChild(tag);this.scene.add(mesh);
    const runner=makeRunner(names[i]),distance=-205-i*55,rival={name:names[i],mesh,tag,runner,distance,lane:(i-1)*21,baseSpeed:({cadet:100,ace:113,veteran:126})[profile.difficulty]+[1,-2,3][i],speed:0,phase:i*2.4,dead:false,isBoss:false,isRacer:true,hp:180,maxHp:180,shield:60,radius:6,respawnTimer:0,invulnerableUntil:0,fireTimer:1.4+i*.4,smokeTimer:0,previous:new THREE.Vector3()};
    this.rivals.push(rival);this.placeRival(rival,0);rival.previous.copy(mesh.position);
   }

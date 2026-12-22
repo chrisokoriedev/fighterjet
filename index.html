@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#080e13" />
-  <meta name="description" content="Deadlight — jet racing and flight combat across Lagos Coast and the Shattered Belt. Choose your aircraft, race three rivals, or deploy for combat." />
+  <meta name="description" content="Deadlight — jet racing and flight combat over the real city of Lagos and the Shattered Belt. Choose your aircraft, race three rivals, or deploy for combat." />
   <title>DEADLIGHT — Beyond the last signal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230d1622'/%3E%3Cpath d='M20 8 32 31H8Z' fill='%23ffc62e'/%3E%3C/svg%3E">
 </head>
 <body class="in-hangar lagos-mode">
   <div id="game"></div>
@@ -40,9 +41,9 @@
     <section id="slim-ship" class="slim-instrument"><div class="speed"><strong id="slim-speed">0</strong><small id="slim-flight-state">m/s</small></div><div class="bars"><div><span>Hull</span><u><i id="slim-hull"></i></u><b id="slim-hull-text">100</b></div><div><span>Shield</span><u><i id="slim-shield"></i></u><b id="slim-shield-text">100</b></div><div><span>Boost</span><u><i id="slim-boost"></i></u><b id="slim-boost-text">100</b></div></div></section>
     <section id="slim-weapons" class="slim-instrument"><div class="ammo"><strong id="slim-ammo">240</strong><small id="slim-ammo-label">cells</small></div><div class="stores"><span title="Guided missiles"><kbd>F</kbd><b id="slim-missiles">8</b></span><span title="Rockets"><kbd>G</kbd><b id="slim-rockets">24</b></span></div><div id="slim-weapon-name">HELIOS PLASMA</div><div id="slim-lock">Click to fire</div></section>
     <div id="key-hints"><span class="hint extra"><kbd>Shift</kbd>Boost</span><span class="hint extra"><kbd>Q</kbd>Chaff</span><div id="emp-status" class="hint"><kbd>E</kbd><span>Pulse</span><strong id="emp-countdown">READY</strong><div><i id="emp-meter"></i></div></div><button id="view-toggle" class="hint" title="Switch cockpit / external view (B)"><kbd>B</kbd>Cockpit</button><span class="hint extra"><kbd>Esc</kbd>Menu</span></div>
-    <div id="race-hud"><div class="race-hud-header"><span class="live-dot"></span><span id="race-track-name">LAGOS COAST</span><b>AIR RACE SERIES</b></div><div class="race-metrics"><div><span>POSITION</span><strong id="race-position">2<small> / 4</small></strong></div><div><span>LAP</span><strong id="race-lap">1<small> / 3</small></strong></div><div><span>CHECKPOINT</span><strong id="race-gate">01<small> / 08</small></strong></div><div class="race-timer-cell"><span>RACE TIME</span><strong id="race-time">00:00.000</strong></div></div></div>
+    <div id="race-hud"><div class="race-hud-header"><span class="live-dot"></span><span id="race-track-name">LAGOS HARBOUR</span><b>AIR RACE SERIES</b></div><div class="race-metrics"><div><span>POSITION</span><strong id="race-position">2<small> / 4</small></strong></div><div><span>LAP</span><strong id="race-lap">1<small> / 3</small></strong></div><div><span>CHECKPOINT</span><strong id="race-gate">01<small> / 08</small></strong></div><div class="race-timer-cell"><span>RACE TIME</span><strong id="race-time">00:00.000</strong></div></div></div>
     <div id="race-classification"><span>LIVE CLASSIFICATION</span><div id="race-standings"></div><div class="race-pb"><span>PERSONAL BEST</span><strong id="race-personal-best">SET YOUR FIRST TIME</strong><small id="race-penalties">CLEAN RUN</small></div></div>
-    <div id="race-countdown"><span id="race-countdown-track">LAGOS COAST</span><strong id="race-countdown-number">3</strong><small id="race-countdown-caption">HOLD THE GRID · READY FOR GREEN</small></div>
+    <div id="race-countdown"><span id="race-countdown-track">LAGOS HARBOUR</span><strong id="race-countdown-number">3</strong><small id="race-countdown-caption">HOLD THE GRID · READY FOR GREEN</small></div>
     <div id="race-guidance"><i id="race-direction-arrow">➜</i><span id="race-guide-title">START / FINISH</span><strong id="race-guide-distance">165 M</strong></div>
     <div id="race-missed" class="hidden">Missed the gate? <kbd>R</kbd> go back to it (+3 s)</div>
     <div id="race-coach"><span>A / D <b>TURN</b></span><span>W / S <b>CLIMB / DIVE</b></span><span>SHIFT <b>BOOST</b></span><button id="race-reset-btn"><kbd>R</kbd> RESET · +3 S</button></div>

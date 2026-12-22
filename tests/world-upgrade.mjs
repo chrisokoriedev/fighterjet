@@ -11,9 +11,9 @@ try{
  await page.evaluate(()=>{const t=window.__testFlight;t.visualDirector.slow=0;t.startGame();t.state.mode='paused';document.getElementById('overlay').classList.add('hidden');for(const e of t.enemies){e.mesh.visible=false;e.tag.remove();}t.enemies.length=0;});
  // Force a genuine cinematic render, including the terrain onBeforeCompile shader.
  await page.evaluate(()=>{const t=window.__testFlight;t.visualDirector.configure('cinematic','lagos');t.visualDirector.slow=0;t.player.position.set(-3700,760,800);t.gentleFlight.yaw=.25;t.gentleFlight.pitch=-.10;t.gentleFlight.bank=0;t.updateFlight(0);for(let i=0;i<24;i++)t.updateCamera(.1);t.visualDirector.update(.016,t.player.position,60);t.visualDirector.render(.016);});
- await page.screenshot({path:'tests/screenshots/upgraded-cinematic-highlands.png',timeout:90000});
+ await page.screenshot({path:'tests/screenshots/upgraded-cinematic-lagos.png',timeout:90000});
  // Match-map controls must work while offline simulation stays paused.
- await page.evaluate(()=>{const t=window.__testFlight;t.state.mode='playing';t.toggleMap();});await page.click('#map-orientation');
+ await page.evaluate(()=>{const t=window.__testFlight;t.state.mode='playing';t.toggleMap();});assert.equal((await page.evaluate(()=>window.__deadlight.getState())).radar.northUp,true);
  const box=await page.locator('#radar-canvas').boundingBox();await page.mouse.click(box.x+box.width*.65,box.y+box.height*.35);
  state=await page.evaluate(()=>window.__deadlight.getState());assert.equal(state.radar.northUp,true);assert.ok(state.radar.waypoint);assert.equal(state.mapOpen,true);assert.equal(state.mode,'map');assert.ok(state.radar.waypoint[1]>90);
  await page.screenshot({path:'tests/screenshots/upgraded-navigation-map.png',timeout:90000});await page.click('#map-clear-nav');assert.equal((await page.evaluate(()=>window.__deadlight.getState())).radar.waypoint,null);await page.keyboard.press('KeyN');assert.equal((await page.evaluate(()=>window.__deadlight.getState())).radar.northUp,false);
