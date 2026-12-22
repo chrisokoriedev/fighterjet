@@ -15,6 +15,7 @@ import { ArcadeFlight } from './arcade-flight.js';
 import { makeStealthFighter } from './stealth-fighter.js';
 import { TargetLock } from './target-lock.js';
 import { loadCityAssets } from './city-data.js';
+import { shadowZone } from './city-ground.js';
 import { EnemySeeker } from './enemy-seeker.js';
 import { OnlineSession } from './online-session.js';
 import {CockpitView} from './cockpit-view.js';
@@ -277,7 +278,7 @@ function onlineFrame(dt){
 function countermeasure(){if(state.mode!=='playing'||state.respawn>0)return;if(online.active){online.fire('chaff');return;}if(!enemySeeker.countermeasure())notify('COUNTERMEASURES RECHARGING',`${Math.ceil(enemySeeker.cooldown)} SECONDS`,1.3);}
 function updateThreatHUD(){const threat=online.active?online.threat():enemySeeker.status(),el=$('threat-warning');if(!threat||state.mode==='menu'){el.classList.add('hidden');return;}const active=threat.incoming||threat.locked||threat.acquiring;if(online.active&&active&&state.time-online.warning>2.2){sound('warning');online.warning=state.time;}el.classList.toggle('hidden',!active&&threat.countermeasureCooldown<=0);el.classList.toggle('danger',!!(threat.incoming||threat.locked));const anchor=state.boss?$('boss-hud'):innerWidth<=760?(race.active?$('race-classification'):$('tactical-map')):$('slim-match');el.style.top=`${anchor.getBoundingClientRect().bottom+10}px`;$('threat-warning-title').textContent=threat.incoming?'Missile incoming':threat.locked?'Enemy has lock':threat.acquiring?'Enemy is aiming':'Chaff';$('threat-warning-detail').textContent=threat.countermeasureCooldown>0?`ready in ${Math.ceil(threat.countermeasureCooldown)} s`:'Press Q for chaff';}
 
-const visualDirector=new VisualDirector(renderer,scene,camera,sunlight,ambientLight,rimLight);visualDirector.sunDirection.copy(lagos.sunDirection);
+const visualDirector=new VisualDirector(renderer,scene,camera,sunlight,ambientLight,rimLight);visualDirector.sunDirection.copy(lagos.sunDirection);visualDirector.zone=shadowZone;
 function applyProfile(){
  const desiredFlight=profile.controls==='pointer'?pointerFlight:profile.controls==='banked'?bankedFlight:profile.controls==='arcade'?arcadeFlight:mouseFlight;if(gentleFlight!==desiredFlight){gentleFlight=desiredFlight;gentleFlight.reset();}
  const city=profile.world==='lagos',craft=AIRCRAFT[profile.fighter];

@@ -1,19 +1,20 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { busShape, carShape, PAINT, parkCars } from './street-life.js';
 // Everything that moves or marks the waterfront: traffic on the real roads, boats, the Apapa quay and the stadiums.
-const CARS=700,BUSES=230;
+const CARS=900,BUSES=300;
 export class LivingCity {
  constructor(root,city,roads){
   this.root=new THREE.Group();this.root.name='Lagos traffic and waterfront';root.add(this.root);this.small=[];
   let seed=9844;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;},range=(a,b)=>a+random()*(b-a),mat=(color,roughness=.7)=>new THREE.MeshStandardMaterial({color,roughness});
   // Traffic: cars, and yellow danfo buses with black stripes, weighted towards the big roads and the bridges.
   this.routes=roads.filter(r=>r.kind>=2&&r.length>130).map(r=>{const at=[0];for(let i=1;i<r.points.length;i++)at.push(at[i-1]+Math.hypot(r.points[i][0]-r.points[i-1][0],r.points[i][1]-r.points[i-1][1]));return {...r,at};});
-  const weights=[];let sum=0;for(const r of this.routes){const [x,,]=r.points[0],z=r.points[0][1];sum+=r.length*(r.kind>3?2.6:1)*(r.bridge?1.8:1)*(Math.hypot(x,z)<4600?2:1);weights.push(sum);}
+  const weights=[];let sum=0;for(const r of this.routes){const [x,,]=r.points[0],z=r.points[0][1];sum+=r.length*(r.kind>3?2.6:1)*(r.bridge?1.8:1)*(Math.max(Math.abs(x-city.core[0]),Math.abs(z-city.core[1]))<city.core[2]?6:.35);weights.push(sum);}
   const pick=()=>{const v=random()*sum;let lo=0,hi=weights.length-1;while(lo<hi){const m=(lo+hi)>>1;weights[m]<v?lo=m+1:hi=m;}return this.routes[lo];};
-  const body=new THREE.BoxGeometry(1,1,1),make=(material,count)=>{const m=new THREE.InstancedMesh(body,material,count);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.userData.noShadow=true;this.root.add(m);this.small.push(m);return m;};
-  this.carBody=make(mat(0xffffff,.4),CARS);this.carCab=make(mat(0x1c2a33,.2),CARS);this.busStripe=make(mat(0x15181a),BUSES);
-  const paint=[0xe8e8e4,0xbfc3c5,0x30353a,0x7c1f1c,0x24405e,0x8d8f90,0xd9d4c4];
-  this.traffic=Array.from({length:CARS},(_,i)=>{const bus=i<BUSES;this.carBody.setColorAt(i,new THREE.Color(bus?0xf2b01e:paint[i%7]));return {route:pick(),offset:random(),speed:range(9,17),lane:random(),reverse:random()>.5,bus};});
+  const paint=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.15}),shape=carShape(),make=(geometry,count)=>{const m=new THREE.InstancedMesh(geometry,paint,count);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.userData.noShadow=true;this.root.add(m);this.small.push(m);return m;};
+  this.carBody=make(shape,CARS-BUSES);this.busBody=make(busShape(),BUSES);
+  this.traffic=Array.from({length:CARS},(_,i)=>{const bus=i<BUSES;if(bus)this.busBody.setColorAt(i,new THREE.Color(0xf0a814));else this.carBody.setColorAt(i-BUSES,new THREE.Color(PAINT[i%9]));return {route:pick(),offset:random(),speed:range(9,17),lane:random(),reverse:random()>.5,bus};});
+  [this.parked,this.parkedCount]=parkCars(roads,city,this.root,shape,paint);
   // Boats sail inside circles of open water measured from the real shoreline.
   this.boats=[];const white=mat(0xf2f0e8),glass=mat(0x23414f,.2),hulls=[mat(0xf4f2ea),mat(0x1c6a86),mat(0xb8432f),mat(0x2f6b46)],yellow=mat(0xf0b429),wakeMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){float spread=.05+(1.-v.y)*.43,d=abs(v.x-.5);float edge=smoothstep(spread*.55,spread*.9,d)*(1.-smoothstep(spread*.9,spread,d));float churn=(1.-smoothstep(0.,.10+(1.-v.y)*.06,d))*v.y;gl_FragColor=vec4(.92,.97,.95,(edge*.55+churn*.7)*v.y*.8);}'});
   city.boats.forEach(([x,z,radius],i)=>{const ferry=i<5,l=ferry?26:11,w=ferry?8:3.4,g=new THREE.Group(),part=(geo,m,px,py,pz)=>{const o=new THREE.Mesh(geo,m);o.position.set(px,py,pz);g.add(o);return o;};
@@ -50,11 +51,9 @@ export class LivingCity {
   for(let i=0;i<this.traffic.length;i++){const car=this.traffic[i],r=car.route,n=r.length;let s=(car.offset*n+time*car.speed)%n;const end=Math.min(1,Math.min(s,n-s)/9),back=car.reverse&&!r.oneway;if(back)s=n-s;
    let k=1;while(k<r.at.length-1&&r.at[k]<s)k++;const a=r.points[k-1],b=r.points[k],t=(s-r.at[k-1])/Math.max(.01,r.at[k]-r.at[k-1]),dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,yaw=Math.atan2(dx,dz)+(back?Math.PI:0),usable=r.width/2-1.9;
    const lane=r.oneway?(car.lane*2-1)*usable:(back?-1:1)*(.25+.75*car.lane)*usable,x=a[0]+dx*t-dz/l*lane,z=a[1]+dz*t+dx/l*lane,y=a[2]+(b[2]-a[2])*t+(r.bridge?.35:.05),slope=Math.atan2(b[2]-a[2],l)*(back?1:-1);
-   d.rotation.set(slope,yaw,0,'YXZ');const h=car.bus?2.1:1.0;d.position.set(x,y+h/2+.25,z);d.scale.set(car.bus?2.1:1.9,h,car.bus?5.6:4.5).multiplyScalar(end);d.updateMatrix();this.carBody.setMatrixAt(i,d.matrix);
-   d.position.y=y+(car.bus?1.85:1.5);d.scale.set(car.bus?2.14:1.66,car.bus?.7:.62,car.bus?5.1:2.4).multiplyScalar(end);d.updateMatrix();this.carCab.setMatrixAt(i,d.matrix);
-   if(car.bus){d.position.y=y+1.05;d.scale.set(2.14,.22,5.64).multiplyScalar(end);d.updateMatrix();this.busStripe.setMatrixAt(i,d.matrix);}
+   d.rotation.set(slope,yaw,0,'YXZ');d.position.set(x,y,z);d.scale.setScalar(end);d.updateMatrix();if(car.bus)this.busBody.setMatrixAt(i,d.matrix);else this.carBody.setMatrixAt(i-BUSES,d.matrix);
   }
-  for(const m of [this.carBody,this.carCab,this.busStripe])m.instanceMatrix.needsUpdate=true;
+  this.carBody.instanceMatrix.needsUpdate=this.busBody.instanceMatrix.needsUpdate=true;
   for(const b of this.boats){const a=b.phase+time*b.speed*b.dir;b.boat.position.set(b.x+Math.cos(a)*b.radius,Math.sin(time*1.4+b.phase)*.12,b.z+Math.sin(a)*b.radius);b.boat.rotation.set(Math.sin(time*1.3+b.phase)*.015,Math.atan2(Math.sin(a)*b.dir,-Math.cos(a)*b.dir),Math.cos(time*1.7+b.phase)*.02);if(position)b.boat.visible=b.boat.position.distanceTo(position)<3600;}
  }
 }

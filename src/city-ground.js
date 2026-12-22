@@ -1,40 +1,50 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SURFACE_GLSL } from './surfaces.js';
 
 // Water, land and roads are painted in that order without depth testing: everything else stands on them,
 // and coplanar ground can therefore never flicker, even from 1,400 m up.
 const paint={depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
+// Centre and radius of the area covered by the live shadow map; outside it the baked shadows take over.
+export const shadowZone={value:new THREE.Vector3(0,0,0)};
 const NOISE=`float gHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float gNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gHash(i),gHash(i+vec2(1,0)),f.x),mix(gHash(i+vec2(0,1)),gHash(i+1.),f.x),f.y);}`;
-export function groundTextures(near,far,anisotropy=8){
+export function groundTextures(near,far,core,area,surfaces,anisotropy=8){
  const make=image=>{const t=new THREE.Texture(image);t.flipY=false;t.premultiplyAlpha=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=anisotropy;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;return t;};
- return {near:make(near),far:make(far)};
+ return {near:make(near),far:make(far),core:make(core),area:{value:new THREE.Vector3(...area)},surfaces};
 }
 function groundMaterial(ground,half,farHalf,key,uniforms,vertex,fragment){
  const material=new THREE.MeshLambertMaterial({...paint,color:0xffffff});
- material.onBeforeCompile=shader=>{Object.assign(shader.uniforms,{tNear:{value:ground.near},tFar:{value:ground.far}},uniforms);
+ material.onBeforeCompile=shader=>{Object.assign(shader.uniforms,{tNear:{value:ground.near},tFar:{value:ground.far},tCore:{value:ground.core},uCore:ground.area,uShadowZone:shadowZone,tSurface:{value:ground.surfaces.color},tDetail:{value:ground.surfaces.detail}},uniforms);
   shader.vertexShader=`varying vec3 vGround;\n${vertex.head}\n${shader.vertexShader}`.replace('#include <begin_vertex>',`#include <begin_vertex>\n vGround=(modelMatrix*vec4(position,1.)).xyz;\n${vertex.body}`);
-  shader.fragmentShader=`varying vec3 vGround;uniform sampler2D tNear,tFar;\n${NOISE}\n${fragment.head}\n${shader.fragmentShader}`.replace('#include <color_fragment>',`#include <color_fragment>
+  shader.fragmentShader=`varying vec3 vGround;uniform sampler2D tNear,tFar,tCore;uniform vec3 uCore,uShadowZone;\n${SURFACE_GLSL}\n${NOISE}\n${fragment.head}\n${shader.fragmentShader}`.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 w=vGround.xz;float away=length(vViewPosition);
    vec4 near=texture2D(tNear,w/${(half*2).toFixed(1)}+.5),afar=texture2D(tFar,w/${(farHalf*2).toFixed(1)}+.5);
    vec4 land=mix(afar,near,1.-smoothstep(${(half-420).toFixed(1)},${(half-60).toFixed(1)},max(abs(w.x),abs(w.y))));
-   float lit=clamp((land.a-.5)*2.,0.,1.);\n${fragment.body}`);};
+   vec2 inCore=abs(w-uCore.xy);land=mix(land,texture2D(tCore,(w-uCore.xy)/(uCore.z*2.)+.5),1.-smoothstep(uCore.z-160.,uCore.z-20.,max(inCore.x,inCore.y)));
+   float lit=mix(1.,clamp((land.a-.5)*2.,0.,1.),smoothstep(uShadowZone.z*.82,uShadowZone.z*.97,length(w-uShadowZone.xy)));\n${fragment.body}`);};
  material.customProgramCacheKey=()=>key;return material;
 }
 export function createLand(ground,half,farHalf){
  const geometry=new THREE.PlaneGeometry(farHalf*2,farHalf*2,24,24);geometry.rotateX(-Math.PI/2);
- const mesh=new THREE.Mesh(geometry,groundMaterial(ground,half,farHalf,'lagos-land-2',{},{head:'',body:''},{head:'',body:`
+ const mesh=new THREE.Mesh(geometry,groundMaterial(ground,half,farHalf,'lagos-land-4',{},{head:'',body:''},{head:'',body:`
    float aa=max(fwidth(land.a),.02);float shore=smoothstep(.25-aa,.25+aa,land.a);if(shore<.01)discard;
    float close=1.-smoothstep(250.,1500.,away),closer=1.-smoothstep(60.,420.,away);
    float grain=mix(.5,gNoise(w*.11)*.55+gNoise(w*.031)*.45,close),fine=mix(.5,gNoise(w*.9)*.6+gNoise(w*2.7)*.4,closer);
-   vec3 soil=land.rgb*(.70+grain*.42+fine*.26);
-   float green=smoothstep(.0,.06,land.g-max(land.r,land.b)*.94);
-   soil=mix(soil,soil*vec3(.80,1.04,.66),green*(.35+.4*grain));
+   float green=smoothstep(-.012,.03,land.g-max(land.r,land.b)*.97);
+   float turf=smoothstep(.35,.62,green*.75+gNoise(w*.21)*.35+gNoise(w*.9)*.2),paved=(1.-green)*smoothstep(.56,.66,gNoise(w*.045+7.)*.7+gNoise(w*.17)*.3)*(1.-smoothstep(.35,.5,land.r));
+   float near1=1.-smoothstep(120.,620.,away),near2=1.-smoothstep(500.,1900.,away);
+   vec3 sand=photo(w*.19,6.)*mix(vec3(1.),photo(w.yx*.043,6.),.8),grass=photo(w*.23,7.)*mix(vec3(1.),photo(w.yx*.051,7.),.8),slabs=photo(w*.30,5.)*vec3(1.02,1.,.97);
+   vec3 ph=mix(mix(sand,grass,turf),slabs,paved);
+   vec3 soil=land.rgb*(.74+grain*.40+fine*.12);
+   soil=mix(soil,soil*vec3(.62,.86,.42),turf*.75);soil=mix(soil,vec3(dot(soil,vec3(.33)))*vec3(1.12,1.05,.95)*1.1,paved*.7);
+   soil*=mix(vec3(1.),ph,.85*max(near1,near2*.35));
+   soil=mix(soil,vec3(.33,.19,.10)*ph,.35*near2*(1.-turf)*(1.-paved)*smoothstep(.5,.7,gNoise(w*.07+31.)));   // red laterite where the grass has worn away
    soil*=mix(vec3(.27,.33,.45),vec3(1.),lit);                         // baked sun shadows, sky-blue fill
    soil=mix(soil*vec3(.62,.60,.56),soil,smoothstep(.27,.47,land.a));   // damp edge at the waterline
-   float grey=dot(soil,vec3(.3,.59,.11));soil=mix(vec3(grey),soil,.80);soil=soil/(1.+max(grey-.30,0.)*.75);
+   float grey=dot(soil,vec3(.3,.59,.11));soil=mix(vec3(grey),soil,.80);soil=soil/(1.+max(grey-.26,0.)*1.1);
    diffuseColor=vec4(soil,shore);`}));
- mesh.name='Lagos land (Sentinel-2 imagery)';mesh.renderOrder=-20;mesh.frustumCulled=false;return mesh;
+ mesh.receiveShadow=true;mesh.name='Lagos land (Sentinel-2 imagery)';mesh.renderOrder=-20;mesh.frustumCulled=false;return mesh;
 }
 // Each road is a ribbon with mitred joints. uv.x runs across (-1..1), uv.y runs along in metres.
 function ribbon(out,points,width,style){
@@ -60,21 +70,27 @@ export function createRoads(roads,ground,half,farHalf,mast){
    float u=vRoad.x,s=vRoad.y,wide=vRoad.z,kind=vRoad.w,px=max(fwidth(u),.0005),m=abs(u)*wide*.5,pm=max(px*wide*.5,.02);
    float major=step(2.5,kind),rail=1.-step(.5,kind),fadeLines=1.-smoothstep(.12,.55,pm);
    vec3 tar=mix(vec3(.30,.275,.235),vec3(.155,.16,.165),smoothstep(.8,2.6,kind));
-   tar*=.82+.34*mix(.5,gNoise(w*.35)*.6+gNoise(w*1.7)*.4,1.-smoothstep(150.,700.,away));
+   float seen=1.-smoothstep(120.,700.,away);vec2 rq=vec2(m*sign(u),s);
+   vec3 black=photo(w*.31,4.);float patchy=gNoise(vec2(rq.x*.5,s*.09))*.6+gNoise(w*.27)*.4;
+   tar*=mix(vec3(1.),black,.9*seen)*(.78+.42*mix(.5,patchy,seen));
+   tar=mix(tar,tar*.62,seen*smoothstep(.62,.66,gNoise(floor(vec2(rq.x/2.6,s/9.))*3.7+gNoise(w*.6)*.12)));      // resurfaced squares
+   tar*=1.-.16*seen*major*(1.-smoothstep(.0,.55,abs(abs(mod(u*wide*.5+1.75,3.5)-1.75)-.85)));                   // tyre tracks
+   tar=mix(tar,vec3(.36,.24,.15)*photo(w*.2,6.),smoothstep(wide*.5-2.4,wide*.5-.9,m)*(1.-rail)*seen*(.25+.6*patchy));   // sand drifting in from the verge
    tar=mix(tar,vec3(.24,.19,.15),rail);
    float kerb=smoothstep(wide*.5-1.1-pm,wide*.5-1.1+pm,m);
-   tar=mix(tar,vec3(.56,.52,.44),kerb*(1.-rail)*.8);
+   tar=mix(tar,vec3(.43,.40,.35)*photo(w*.33,5.),kerb*step(1.5,kind)*(1.-rail)*.9);
+   tar=mix(tar,vec3(.05),seen*step(1.5,kind)*(1.-rail)*(1.-smoothstep(.10,.10+pm,abs(m-(wide*.5-1.12))))*.75);
    float lane=major*(1.-smoothstep(.11,.11+pm,abs(fract(u*wide*.5/3.5+.0)-.5)*0.+abs(mod(u*wide*.5+1.75,3.5)-1.75)))*step(m,wide*.5-2.2)*step(.55,fract(s/9.));
    float edgeLine=major*(1.-smoothstep(.1,.1+pm,abs(m-(wide*.5-1.45))));
    float middle=step(1.5,kind)*(1.-major)*(1.-smoothstep(.1,.1+pm,m))*step(.5,fract(s/7.));
-   tar=mix(tar,vec3(.86,.84,.74),(lane+edgeLine+middle)*fadeLines*.85);
+   tar=mix(tar,vec3(.86,.84,.74),(lane+edgeLine+middle)*fadeLines*.85*(.55+.45*patchy));
    float rails=rail*(1.-smoothstep(.09,.09+pm,abs(m-.72)));tar=mix(tar,vec3(.62),rails*fadeLines);`};
  const vertex={head:'attribute vec4 road;varying vec4 vRoad;',body:' vRoad=road;'};
  const flat=buffer(),deck=buffer(),sides=buffer(),piers=[];
  for(const kind of [0,1,2,3,4,5])for(const r of roads)if(r.kind===kind&&!r.bridge)ribbon(flat,r.points,r.width,kind);
- const flatMesh=new THREE.Mesh(finish(flat),groundMaterial(ground,half,farHalf,'lagos-road-1',{},vertex,{head:look.head,body:look.body+`
+ const flatMesh=new THREE.Mesh(finish(flat),groundMaterial(ground,half,farHalf,'lagos-road-3',{},vertex,{head:look.head,body:look.body+`
    diffuseColor=vec4(tar*mix(vec3(.27,.33,.45),vec3(1.),lit),1.-smoothstep(1.-px*1.5,1.,abs(u)));`}));
- flatMesh.name='Streets';flatMesh.renderOrder=-10;flatMesh.frustumCulled=false;root.add(flatMesh);
+ flatMesh.receiveShadow=true;flatMesh.name='Streets';flatMesh.renderOrder=-10;flatMesh.frustumCulled=false;root.add(flatMesh);
  // Elevated decks are solid: road surface, concrete edge and parapet, and piers down to the water.
  const wall=(p,q,s,width)=>{const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz)||1,ox=-dz/l*width/2*s,oz=dx/l*width/2*s,k=sides.position.length/3;for(const [a,y]of [[p,1.05],[p,-1.5],[q,1.05],[q,-1.5]])sides.position.push(a[0]+ox,Math.max(-.5,a[2]+y),a[1]+oz);sides.index.push(k,k+1,k+2,k+2,k+1,k+3);};
  const pier=new THREE.BoxGeometry(1,1,1);
@@ -82,10 +98,10 @@ export function createRoads(roads,ground,half,farHalf,mast){
   for(let i=1;i<points.length;i++){const p=points[i-1],q=points[i],l=Math.hypot(q[0]-p[0],q[1]-p[1]);wall(p,q,1,r.width);wall(p,q,-1,r.width);
    while(next<along+l){const t=(next-along)/l,y=p[2]+(q[2]-p[2])*t;if(y>3.2){const g=pier.clone();g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(p[0]+(q[0]-p[0])*t,(y-3)/2,p[1]+(q[1]-p[1])*t),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(q[0]-p[0],q[1]-p[1])),new THREE.Vector3(r.width*.62,y+1,2.2)));piers.push(g);}next+=42;}along+=l;}
  }
- const deckMaterial=groundMaterial(ground,half,farHalf,'lagos-deck-1',{},vertex,{head:look.head,body:look.body+' diffuseColor=vec4(tar,1.);'});
+ const deckMaterial=groundMaterial(ground,half,farHalf,'lagos-deck-3',{},vertex,{head:look.head,body:look.body+' diffuseColor=vec4(tar,1.);'});
  Object.assign(deckMaterial,{depthTest:true,depthWrite:true,blending:THREE.NormalBlending});
  const concrete=new THREE.MeshLambertMaterial({color:0xbdb6a6,side:THREE.DoubleSide,flatShading:true}),side=new THREE.BufferGeometry();side.setAttribute('position',new THREE.Float32BufferAttribute(sides.position,3));side.setIndex(sides.index);side.computeVertexNormals();
- root.add(new THREE.Mesh(finish(deck),deckMaterial),new THREE.Mesh(side,concrete),new THREE.Mesh(mergeGeometries(piers),concrete));
+ const solid=[new THREE.Mesh(finish(deck),deckMaterial),new THREE.Mesh(side,concrete),new THREE.Mesh(mergeGeometries(piers),concrete)];for(const o of solid){o.castShadow=o.receiveShadow=true;root.add(o);}
  // Lekki-Ikoyi Link Bridge: 90 m mast with its fan of stays.
  const [mx,mz,angle]=mast,white=new THREE.MeshLambertMaterial({color:0xf1eee6}),mastGroup=new THREE.Group();mastGroup.position.set(mx,0,mz);mastGroup.rotation.y=-angle;
  for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(4.6,92,5),white);leg.position.set(0,46,s*14.6);leg.rotation.x=-s*.02;mastGroup.add(leg);}

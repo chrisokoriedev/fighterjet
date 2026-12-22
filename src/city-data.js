@@ -6,10 +6,10 @@ export function parseCity(buffer){
  return {...info,...data};
 }
 export async function loadCityAssets(onProgress=()=>{}){
- const base=import.meta.env?.BASE_URL??'/',done={value:0},total=5;
+ const base=import.meta.env?.BASE_URL??'/',done={value:0},total=8;
  const step=p=>p.then(v=>{onProgress(++done.value/total);return v;});
  const get=async url=>{const r=await fetch(base+url);if(!r.ok)throw new Error(`Could not load ${url} (${r.status})`);return r;};
  const picture=async(url,alpha)=>createImageBitmap(await (await get(url)).blob(),alpha?{premultiplyAlpha:'none',colorSpaceConversion:'none'}:{});
- const [city,ground,far,map,sky]=await Promise.all([step(get('lagos/city.bin').then(r=>r.arrayBuffer()).then(parseCity)),step(picture('lagos/ground.webp',true)),step(picture('lagos/ground-far.webp',true)),step(picture('lagos/map.webp')),step(get('textures/sky.hdr').then(r=>r.arrayBuffer()))]);
- return {city,ground,far,map,sky};
+ const [city,ground,core,far,map,sky,surfaceColor,surfaceDetail]=await Promise.all([step(get('lagos/city.bin').then(r=>r.arrayBuffer()).then(parseCity)),step(picture('lagos/ground.webp',true)),step(picture('lagos/ground-core.webp',true)),step(picture('lagos/ground-far.webp',true)),step(picture('lagos/map.webp')),step(get('textures/sky.hdr').then(r=>r.arrayBuffer())),step(picture('textures/surfaces-color.webp')),step(picture('textures/surfaces-detail.webp',true))]);
+ return {city,ground,core,far,map,sky,surfaceColor,surfaceDetail};
 }
